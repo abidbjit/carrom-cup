@@ -117,11 +117,19 @@ function doPost(e) {
         throw new Error('Need ' + MIN_TEAMS + '-' + MAX_TEAMS + ' teams');
       }
       const seen = {};
+      const used = req.teams.map(function (t) { return String((t && t.name) || '').trim().toLowerCase(); });
+      const freeName = function () {
+        for (let i = 0; i < 26; i++) {
+          const n = 'Team ' + String.fromCharCode(65 + i);
+          if (used.indexOf(n.toLowerCase()) < 0) { used.push(n.toLowerCase()); return n; }
+        }
+        return 'Team';
+      };
       const teams = req.teams.map(function (t) {
         let id = t && has(String(t.id)) ? String(t.id) : 't' + (data.next++);
         if (seen[id]) throw new Error('Duplicate team');
         seen[id] = true;
-        return { id: id, name: String((t && t.name) || '').trim().slice(0, 30) || 'Team' };
+        return { id: id, name: String((t && t.name) || '').trim().slice(0, 30) || freeName() };
       });
       // drop results of removed teams
       Object.keys(data.matches).forEach(function (k) {

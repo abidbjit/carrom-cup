@@ -1,151 +1,232 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Carrom Cup points table</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f3d9a4,#1d140c);--card:light-dark(#fff6e3,#2a1d12);--ink:light-dark(#2b1a0c,#f6e6c8);--mute:light-dark(#7a5a38,#c3a47c);--red:#d22b3a;--blk:light-dark(#1b1b1b,#0a0a0a);--edge:light-dark(#6b3b16,#5a3214);--line:light-dark(#e2c48c,#3b2a1a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{
+  color-scheme:light dark;
+  --paper:light-dark(#F3F5F2,#0C1411);
+  --surface:light-dark(#FFFFFF,#131E1A);
+  --ink:light-dark(#10231C,#E6EEE9);
+  --mute:light-dark(#5B6C64,#8FA39A);
+  --line:light-dark(#DCE3DE,#24352E);
+  --board:#0E4D3A;      /* carrom green: header, primary actions */
+  --board-ink:#F1EEE4;  /* ivory coin */
+  --queen:#C62B2B;      /* the red queen: live games, winners, final */
+}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hind Siliguri",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05;margin:0}
-main{max-width:1000px;margin:0 auto;padding:0 16px 48px}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 "Archivo",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+h1,h2,h3{margin:0;font-stretch:72%;font-weight:800;line-height:1.05;letter-spacing:.005em}
 button,input{font:inherit}
-button{min-height:44px;border-radius:10px;border:0;padding:0 16px;font-weight:600;cursor:pointer}
-button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button{min-height:44px;border-radius:8px;border:0;padding:0 18px;font-weight:600;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--queen);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.save{background:var(--board);color:var(--board-ink)}
+.clr{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.danger{background:transparent;color:var(--queen);border:1.5px solid var(--queen)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- header ---------- */
+header{background:var(--board);color:var(--board-ink)}
+.hd{display:flex;align-items:center;gap:16px;padding-block:22px;flex-wrap:wrap}
+.hd svg{width:44px;height:44px;flex:none}
+.hd .grow{flex:1 1 220px}
+.hd h1{font-size:clamp(30px,5vw,42px)}
+.hd p{margin:2px 0 0;opacity:.75;font-size:14px}
+.hd .btns{display:flex;gap:8px;flex-wrap:wrap}
+#loginBtn,#logout{background:transparent;color:var(--board-ink);border:1.5px solid #F1EEE466}
+#editBtn{background:var(--board-ink);color:var(--board)}
+#editBtn[aria-pressed=true]{background:var(--queen);color:#fff}
+body:not(.admin) #editBtn,body:not(.admin) #logout,body.admin #loginBtn{display:none}
+.statusbar{border-bottom:1px solid var(--line);background:var(--surface)}
+#status{margin:0 auto;padding-block:9px;font-size:13px;color:var(--mute)}
+
+main.wrap{padding-block:28px 64px;display:grid;gap:32px}
+section>h2{font-size:26px;margin-bottom:12px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0;max-width:68ch}
+
+/* ---------- live hero ---------- */
+#live{background:var(--ink);color:var(--paper);border-radius:14px;padding:22px 24px 24px}
+#live h2{display:flex;align-items:center;gap:10px;font-size:22px;margin-bottom:16px}
+#live h2::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--queen);animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.2}}
+#liveList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px}
+.lv-h{margin:0 0 6px;font-size:13px;opacity:.65}
+.lv-r{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:14px;padding-block:6px}
+.lv-n{font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.lv-s{font-stretch:62%;font-weight:800;font-size:52px;line-height:.9}
+.bar{grid-column:1/-1;height:6px;border-radius:3px;background:color-mix(in srgb,var(--paper) 18%,transparent);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--queen);border-radius:3px;transition:width .5s}
+.lv-t{margin:10px 0 0;font-size:12px;opacity:.6}
+
+/* ---------- champion ---------- */
+.champ{background:var(--queen);color:#fff;border-radius:14px;padding:22px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.champ svg{width:48px;height:48px;flex:none}
+.champ p{margin:0;font-size:14px;opacity:.85}
+.champ h2{font-size:clamp(34px,6vw,52px);margin:2px 0}
+
+/* ---------- two columns ---------- */
+.cols{display:grid;gap:32px;align-items:start}
+@media(min-width:960px){.cols{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}.standings{position:sticky;top:16px}}
+
+/* ---------- standings ---------- */
+.tbl{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th,td{padding:12px 8px;text-align:center}
+thead th{font-size:12px;font-weight:600;color:var(--mute);border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--paper) 60%,var(--surface))}
+tbody tr+tr td{border-top:1px solid var(--line)}
+th.t,td.t{text-align:start}
+td.rk,th.rk{width:44px;color:var(--mute);font-weight:600;padding-inline-start:16px;text-align:start}
+td.t{font-weight:600;font-size:16px;overflow-wrap:anywhere}
+td.df{color:var(--mute)}
+td.pts,th.pts{padding-inline-end:16px}
+td.pts{font-stretch:62%;font-weight:800;font-size:24px;line-height:1}
+tr.q td.rk{box-shadow:inset 4px 0 0 var(--queen);color:var(--queen)}
+@media(max-width:560px){.hide{display:none}th,td{padding:11px 5px}}
+
+/* ---------- fixtures ---------- */
+.rd+.rd{margin-top:22px}
+.rd h3{font-size:17px;margin:0 0 8px;display:flex;align-items:baseline;gap:10px}
+.rd h3 span{font-stretch:100%;font-weight:400;font-size:13px;color:var(--mute)}
+.rd-list{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.rd-final .rd-list{border:2px solid var(--queen)}
+.fx{display:grid;grid-template-columns:2.25rem minmax(0,1fr) auto minmax(0,1fr) 4.75rem;align-items:center;column-gap:12px;padding:12px 14px}
+.fx+.fx{border-top:1px solid var(--line)}
+.fx-no{font-size:12px;color:var(--mute);font-weight:600}
+.fx-a{text-align:end}
+.fx-a,.fx-b{font-size:15px;overflow-wrap:anywhere}
+.fx em{color:var(--mute);font-style:normal}
+.win{font-weight:700}
+.fx-s{font-stretch:62%;font-weight:800;font-size:26px;line-height:1;display:flex;align-items:center;gap:8px;justify-content:center;min-width:4.5rem}
+.fx-s i{font-style:normal;color:var(--mute);font-weight:500;font-size:18px}
+.fx.todo .fx-s{color:var(--mute);font-size:15px;font-stretch:100%;font-weight:500}
+.fx-st{font-size:12px;font-weight:600;text-align:end;color:var(--mute)}
+.fx.live{background:color-mix(in srgb,var(--queen) 7%,var(--surface))}
+.fx.live .fx-st{color:var(--queen)}
+.fx.live .fx-st::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--queen);margin-inline-end:6px;vertical-align:1px;animation:blink 1.4s infinite}
+.fx.done .fx-st{color:var(--ink)}
+.fx-s.ed{font:inherit;gap:6px}
+.fx-s.ed input{width:58px;height:44px;text-align:center;font-size:18px;font-weight:700;border-radius:8px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink)}
+.fx-act{grid-column:2/-1;display:flex;gap:8px;justify-content:center;margin-top:10px}
+.fx-act button{min-height:38px;padding:0 14px;font-size:14px}
+@media(max-width:560px){
+  .fx{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);row-gap:4px;padding:12px}
+  .fx-no{display:none}
+  .fx-st{grid-column:1/-1;grid-row:1;text-align:center}
+  .fx-act{grid-column:1/-1}
+}
+
+/* ---------- organizer tools ---------- */
+#tools{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 24px}
+#tools h3{font-size:20px;margin:0 0 10px}
+#tools .part+.part{margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}
+.nm{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px}
+.tm{display:flex;gap:6px}
+.tm input{flex:1;width:100%;height:44px;border-radius:8px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);padding:0 12px;font-size:15px}
+.tm button{min-width:44px;padding:0;background:transparent;color:var(--mute);border:1.5px solid var(--line)}
+.acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+
+/* ---------- login dialog ---------- */
+#loginDlg{border:1px solid var(--line);border-radius:14px;padding:0;background:var(--surface);color:var(--ink);width:min(92vw,380px)}
+#loginDlg::backdrop{background:#07100Dcc}
+#loginDlg form{padding:26px;display:grid;gap:12px}
+#loginDlg h2{font-size:28px}
+#loginDlg p.sub{margin:-4px 0 4px;font-size:14px;color:var(--mute)}
+#loginDlg input{height:46px;border-radius:8px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);padding:0 12px;font-size:16px}
+#loginDlg .acts{margin-top:4px}
+#loginDlg .save{flex:1}
+#loginErr{color:var(--queen);min-height:1.4em;margin:0;font-size:14px}
 </style>
 </head>
 <body>
 
-<style>
-body:not(.admin) #editBtn,body:not(.admin) #logout,body.admin #loginBtn{display:none}
-#loginBtn,#logout{background:transparent;color:#fbe9c7;border:2px solid #fbe9c7}
-#loginDlg{border:2px solid var(--line);border-radius:16px;padding:0;background:var(--card);color:var(--ink);width:min(92vw,360px)}
-#loginDlg::backdrop{background:#0008}
-#loginDlg form{padding:24px;display:grid;gap:12px}
-#loginDlg h2{font-size:28px}
-#loginDlg input{height:44px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px}
-#loginDlg .acts{display:flex;gap:8px}
-#loginDlg .go{background:var(--red);color:#fff;flex:1}
-#loginDlg .no{background:transparent;color:var(--mute);border:2px solid var(--line)}
-#loginErr{color:var(--red);min-height:1.5em;margin:0;font-size:14px}
-</style>
 <dialog id="loginDlg">
   <form id="loginForm">
     <h2>Organizer login</h2>
+    <p class="sub">Score ar team bodlate login koro.</p>
     <input id="lu" placeholder="Username" autocomplete="username" aria-label="Username" required>
     <input id="lp" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password" required>
     <p id="loginErr" role="alert"></p>
-    <div class="acts"><button type="button" class="no" id="loginCancel">Cancel</button><button type="submit" class="go">Login</button></div>
+    <div class="acts"><button type="button" class="clr" id="loginCancel">Cancel</button><button type="submit" class="save">Login</button></div>
   </form>
 </dialog>
 
-<style>
-header{background:var(--edge);color:#fbe9c7;border-bottom:8px solid var(--blk)}
-.hd{max-width:1000px;margin:0 auto;padding:24px 16px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
-.hd svg{width:96px;height:96px;flex:none}
-.hd h1{font-size:clamp(32px,7vw,48px)}
-.hd p{margin:4px 0 0;opacity:.85}
-.hd .grow{flex:1 1 240px}
-#editBtn{background:#fbe9c7;color:var(--edge)}
-#editBtn[aria-pressed=true]{background:var(--red);color:#fff}
-#status{max-width:1000px;margin:0 auto;padding:8px 16px 0;font-size:14px;color:var(--mute);min-height:30px}
-</style>
 <header>
-  <div class="hd">
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <rect x="4" y="4" width="92" height="92" rx="6" fill="#f3d9a4" stroke="#1b1b1b" stroke-width="6"/>
-      <circle cx="12" cy="12" r="6" fill="#1b1b1b"/><circle cx="88" cy="12" r="6" fill="#1b1b1b"/><circle cx="12" cy="88" r="6" fill="#1b1b1b"/><circle cx="88" cy="88" r="6" fill="#1b1b1b"/>
-      <circle cx="50" cy="50" r="18" fill="none" stroke="#6b3b16" stroke-width="2"/>
-      <circle cx="50" cy="50" r="6" fill="#d22b3a"/>
-      <circle cx="40" cy="44" r="5" fill="#1b1b1b"/><circle cx="60" cy="44" r="5" fill="#fff"/><circle cx="44" cy="60" r="5" fill="#fff"/><circle cx="58" cy="60" r="5" fill="#1b1b1b"/>
+  <div class="wrap hd">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="3" y="3" width="42" height="42" rx="5" fill="none" stroke="#F1EEE4" stroke-width="3"/>
+      <circle cx="10" cy="10" r="3.2" fill="#F1EEE4"/><circle cx="38" cy="10" r="3.2" fill="#F1EEE4"/>
+      <circle cx="10" cy="38" r="3.2" fill="#F1EEE4"/><circle cx="38" cy="38" r="3.2" fill="#F1EEE4"/>
+      <circle cx="24" cy="24" r="9" fill="none" stroke="#F1EEE4" stroke-width="1.5" opacity=".6"/>
+      <circle cx="24" cy="24" r="4" fill="#C62B2B"/>
     </svg>
     <div class="grow">
       <h1>Carrom Cup</h1>
-      <p id="sub">4 team · league + final · live points table</p>
+      <p id="sub">4 team er league, tarpor final</p>
     </div>
-    <button id="loginBtn">Organizer login</button>
-    <button id="editBtn" aria-pressed="false">Score update</button>
-    <button id="logout">Logout</button>
+    <div class="btns">
+      <button id="loginBtn">Organizer login</button>
+      <button id="editBtn" aria-pressed="false">Score update</button>
+      <button id="logout">Logout</button>
+    </div>
   </div>
 </header>
-<div id="status">Loading…</div>
+<div class="statusbar"><p class="wrap" id="status">Loading…</p></div>
 
-<main>
+<main class="wrap">
 
-<style>
-.champ{display:none;margin:12px 0 4px;background:var(--red);color:#fff;border-radius:16px;padding:20px;text-align:center}
-.champ.on{display:block}
-.champ h2{font-size:clamp(30px,6vw,44px)}
-.champ p{margin:4px 0 0}
-section{margin-top:28px}
-section>h2{font-size:28px;margin-bottom:12px}
-.tbl{background:var(--card);border-radius:16px;overflow:hidden;border:2px solid var(--line)}
-table{width:100%;border-collapse:collapse}
-th,td{padding:12px 8px;text-align:center;border-bottom:1px solid var(--line)}
-th{font-size:13px;color:var(--mute);font-weight:600}
-td.t,th.t{text-align:start;padding-inline-start:16px}
-td.t{font-weight:600;font-size:17px}
-td.pts{font-family:"Baloo 2";font-size:22px;font-weight:800}
-tr.q td.t::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red);margin-inline-end:8px;vertical-align:middle}
-.note{font-size:14px;color:var(--mute);margin:8px 2px 0}
-@media(max-width:520px){.hide{display:none}}
-</style>
-<div class="champ" id="champ"><p>🏆 Champion</p><h2 id="champName"></h2><p id="champScore"></p></div>
+  <section id="live" hidden aria-live="polite">
+    <h2>Ekhon cholche</h2>
+    <div id="liveList"></div>
+  </section>
 
-<section>
-  <h2>Points table</h2>
-  <div class="tbl">
-    <table>
-      <thead><tr><th class="t">Team</th><th>M</th><th>W</th><th>Draw</th><th>L</th><th class="hide">For</th><th class="hide">Against</th><th>Diff</th><th>Pts</th></tr></thead>
-      <tbody id="tbody"></tbody>
-    </table>
+  <div class="champ" id="champ" hidden>
+    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6h20v10a10 10 0 0 1-20 0zM14 10H6v4a8 8 0 0 0 8 8M34 10h8v4a8 8 0 0 1-8 8M24 26v8M16 42h16l-2-8H18z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>
+    <div>
+      <p>Champion</p>
+      <h2 id="champName"></h2>
+      <p id="champScore"></p>
+    </div>
   </div>
-  <p class="note">Jitle 2, draw 1, harle 0 point. Point shoman hole Diff (board point difference) dekhe rank. Lal dag = final-e jabe.</p>
-</section>
 
-<style>
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
-.m{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 16px}
-.m.final{border-color:var(--red);grid-column:1/-1}
-.m .lbl{font-size:13px;color:var(--mute);display:flex;justify-content:space-between}
-.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:4px 0;font-size:17px}
-.row b{font-family:"Baloo 2";font-size:24px;min-width:2ch;text-align:end}
-.row.win{font-weight:700}
-.row.win b{color:var(--red)}
-.m input[type=number]{width:72px;height:44px;font-size:18px;text-align:center;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
-.acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-.save{background:var(--blk);color:#fff}
-.clr{background:transparent;color:var(--mute);border:2px solid var(--line)}
-.tbd{color:var(--mute);font-style:italic}
-</style>
-<section>
-  <h2>Fixture &amp; result</h2>
-  <div class="grid" id="matches"></div>
-</section>
+  <div class="cols">
+    <section class="standings">
+      <h2>Points table</h2>
+      <div class="tbl">
+        <table>
+          <thead><tr><th class="rk">#</th><th class="t">Team</th><th title="Match">M</th><th title="Win">W</th><th title="Draw">D</th><th title="Loss">L</th><th class="hide" title="Board points for">For</th><th class="hide" title="Board points against">Agst</th><th title="Difference">Diff</th><th class="pts">Pts</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <p class="note">Jitle 2, draw 1, harle 0 point. Point shoman hole Diff dekhe rank. Lal dag deya 2 team final e jabe. Je team age 29 e pouchay, game tokhon shesh; tar age porjonto game "Cholche" thake ar table e jog hoy na.</p>
+    </section>
 
-<style>
-#names{display:none}
-#names.on{display:block}
-.nm{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px}
-.tm{display:flex;gap:6px}
-.tm input{flex:1;width:100%;height:44px;border-radius:8px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;font-size:16px}
-.tm button{min-width:44px;padding:0;background:transparent;color:var(--mute);border:2px solid var(--line)}
-.danger{background:transparent;color:var(--red);border:2px solid var(--red)}
-</style>
-<section id="names">
-  <h2>Teams</h2>
-  <div class="nm" id="teamInputs"></div>
-  <div class="acts"><button class="clr" id="addTeam">+ Team add</button><button class="save" id="saveTeams">Teams save koro</button></div>
-  <p class="note">2–20 team. Protiti team baki shob team er sathe ekbar khelbe, fixture nijei toiri hoy. Team muchle tar shob result o muche jabe.</p>
-  <h2 style="margin-top:28px">Reset</h2>
-  <div class="acts"><button class="danger" id="resetScores">Shob score reset</button><button class="danger" id="resetAll">Shob kichu reset (team o)</button></div>
-  <p class="note">"Shob score reset" team rekhe shob result muche dey. "Shob kichu reset" abar 4 ta default team diye shuru kore.</p>
-</section>
+    <section>
+      <h2>Fixture &amp; result</h2>
+      <div id="fixtures"></div>
+    </section>
+  </div>
+
+  <section id="tools" hidden>
+    <h2>Organizer tools</h2>
+    <div class="part">
+      <h3>Teams</h3>
+      <div class="nm" id="teamInputs"></div>
+      <div class="acts"><button class="clr" id="addTeam">Team add koro</button><button class="save" id="saveTeams">Teams save koro</button></div>
+      <p class="note">2 theke 20 ta team. Protiti team baki shob team er sathe ekbar khelbe, fixture nijei toiri hoy. Team muchle tar shob result o muche jabe.</p>
+    </div>
+    <div class="part">
+      <h3>Reset</h3>
+      <div class="acts"><button class="danger" id="resetScores">Shob score reset</button><button class="danger" id="resetAll">Shob kichu reset (team o)</button></div>
+      <p class="note">"Shob score reset" team rekhe shob result muche dey. "Shob kichu reset" abar 4 ta default team diye shuru kore. Kono tai ferot ana jay na.</p>
+    </div>
+  </section>
 
 </main>
 
@@ -153,6 +234,9 @@ tr.q td.t::before{content:"";display:inline-block;width:10px;height:10px;border-
 {
 const FILE='scores.json';
 const MAX_TEAMS=20;
+/* Default names use letters: Team A, Team B … Team T. Picks the first letter not already used. */
+const LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const freeName=used=>{const u=new Set(used.map(s=>s.trim().toLowerCase()));for(const c of LETTERS)if(!u.has(('team '+c).toLowerCase()))return 'Team '+c;return 'Team'};
 const OLD_FIX=[[0,1],[2,3],[0,2],[1,3],[0,3],[1,2]];
 const EMPTY={teams:[{id:'t1',name:'Team A'},{id:'t2',name:'Team B'},{id:'t3',name:'Team C'},{id:'t4',name:'Team D'}],matches:{},next:5,updated:0};
 let data=structuredClone(EMPTY);
@@ -161,6 +245,9 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const st=t=>{$('status').textContent=t};
 const num=v=>v!==''&&v!=null&&Number.isFinite(+v)?+v:null;
+/* A game is over once either team reaches TARGET board points; before that it is in progress. */
+const TARGET=29;
+const over=r=>!!r&&Math.max(num(r.sa)??0,num(r.sb)??0)>=TARGET;
 const key=(a,b)=>[a,b].sort().join('_');
 
 /* Accepts the current format, and converts the old fixed 4-team format. */
@@ -228,7 +315,7 @@ function fixtures(){
     }
     t.splice(1,0,t.pop());
   }
-  list.forEach((m,k)=>m.lbl=`Match ${k+1} · Round ${m.round}`);
+  list.forEach((m,k)=>{m.no=k+1;m.lbl=`Match ${k+1}, round ${m.round}`});
   return list;
 }
 
@@ -237,7 +324,7 @@ function table(list){
   const s=data.teams.map((t,i)=>({i,id:t.id,n:t.name,m:0,w:0,l:0,f:0,a:0,p:0}));
   const by=Object.fromEntries(s.map(x=>[x.id,x]));
   list.forEach(m=>{
-    const r=data.matches[m.id];if(!r)return;
+    const r=data.matches[m.id];if(!over(r))return;
     const A=by[r.a],B=by[r.b],sa=num(r.sa),sb=num(r.sb);if(!A||!B||sa==null||sb==null)return;
     A.m++;B.m++;A.f+=sa;A.a+=sb;B.f+=sb;B.a+=sa;
     if(sa>sb){A.w++;B.l++;A.p+=2}else if(sb>sa){B.w++;A.l++;B.p+=2}else{A.p++;B.p++}
@@ -247,45 +334,61 @@ function table(list){
 
 function render(){
   const res=data.matches,names=Object.fromEntries(data.teams.map(t=>[t.id,t.name]));
-  const list=fixtures(),s=table(list),done=list.length>0&&list.every(m=>res[m.id]);
-  $('tbody').innerHTML=s.map((t,k)=>{const d=t.f-t.a;return `<tr class="${k<2&&s.some(x=>x.m)?'q':''}"><td class="t">${esc(t.n)}</td><td>${t.m}</td><td>${t.w}</td><td>${t.m-t.w-t.l}</td><td>${t.l}</td><td class="hide">${t.f}</td><td class="hide">${t.a}</td><td>${d>0?'+':''}${d}</td><td class="pts">${t.p}</td></tr>`}).join('');
+  const list=fixtures(),s=table(list),done=list.length>0&&list.every(m=>over(res[m.id]));
+  const started=s.some(x=>x.m);
 
+  /* standings */
+  $('tbody').innerHTML=s.map((t,k)=>{const d=t.f-t.a;return `<tr class="${k<2&&started?'q':''}"><td class="rk">${k+1}</td><td class="t">${esc(t.n)}</td><td>${t.m}</td><td>${t.w}</td><td>${t.m-t.w-t.l}</td><td>${t.l}</td><td class="hide">${t.f}</td><td class="hide">${t.a}</td><td class="df">${d>0?'+':''}${d}</td><td class="pts">${t.p}</td></tr>`}).join('');
+
+  /* final */
   const fr=res.final;
   let fa=null,fb=null;
   if(fr&&names[fr.a]!=null&&names[fr.b]!=null){fa=fr.a;fb=fr.b}else if(done&&s.length>=2){fa=s[0].id;fb=s[1].id}
-  list.push({id:'final',lbl:'🏆 Final · 1st vs 2nd',a:fa,b:fb,final:true});
+  const fin={id:'final',lbl:'Final',a:fa,b:fb,final:true};
 
-  $('matches').innerHTML=list.map(m=>{
-    const r=res[m.id],tbd=m.a==null;
-    const an=tbd?'<span class="tbd">League er 1st</span>':esc(names[m.a]);
-    const bn=tbd?'<span class="tbd">League er 2nd</span>':esc(names[m.b]);
-    const sa=r?num(r.sa):null,sb=r?num(r.sb):null;
-    const wa=r&&sa>sb,wb=r&&sb>sa;
-    let body;
-    if(edit&&!tbd){
-      body=`<div class="row"><span>${an}</span><input type="number" min="0" inputmode="numeric" id="${m.id}-a" value="${sa??''}" aria-label="${an} score"></div>
-      <div class="row"><span>${bn}</span><input type="number" min="0" inputmode="numeric" id="${m.id}-b" value="${sb??''}" aria-label="${bn} score"></div>
-      <div class="acts"><button class="save" data-save="${m.id}" data-a="${m.a}" data-b="${m.b}">Save</button>${r?`<button class="clr" data-clear="${m.id}">Muche felo</button>`:''}</div>`;
-    }else{
-      body=`<div class="row ${wa?'win':''}"><span>${an}</span><b>${r?sa:'–'}</b></div><div class="row ${wb?'win':''}"><span>${bn}</span><b>${r?sb:'–'}</b></div>`;
-    }
-    return `<div class="m ${m.final?'final':''}"><div class="lbl"><span>${m.lbl}</span><span>${r?'Shesh':'Baki'}</span></div>${body}</div>`;
+  /* live hero: every game with a score where nobody has reached 29 yet */
+  const live=[...list,fin].filter(m=>m.a!=null&&res[m.id]&&!over(res[m.id]));
+  $('live').hidden=!live.length;
+  $('liveList').innerHTML=live.map(m=>{
+    const r=res[m.id];
+    const side=(t,k)=>{const v=num(r[k])??0;return `<div class="lv-r"><span class="lv-n">${esc(names[r[t]]??'')}</span><span class="lv-s">${v}</span><span class="bar"><i style="width:${Math.min(v/TARGET,1)*100}%"></i></span></div>`};
+    return `<article><p class="lv-h">${esc(m.lbl)}</p>${side('a','sa')}${side('b','sb')}<p class="lv-t">${TARGET} e pouchale game shesh</p></article>`;
   }).join('');
 
-  const c=$('champ');
-  if(fr&&fa!=null&&num(fr.sa)!==num(fr.sb)){
+  /* fixtures, grouped by round */
+  const row=m=>{
+    const r=res[m.id],tbd=m.a==null,fin=over(r);
+    const sa=r?num(r.sa):null,sb=r?num(r.sb):null;
+    const an=tbd?'<em>League er 1st</em>':esc(names[m.a]);
+    const bn=tbd?'<em>League er 2nd</em>':esc(names[m.b]);
+    const state=fin?'done':r?'live':'todo';
+    let mid,acts='';
+    if(edit&&!tbd){
+      mid=`<span class="fx-s ed"><input type="number" min="0" inputmode="numeric" id="${m.id}-a" value="${sa??''}" aria-label="${an} score"><input type="number" min="0" inputmode="numeric" id="${m.id}-b" value="${sb??''}" aria-label="${bn} score"></span>`;
+      acts=`<div class="fx-act"><button class="save" data-save="${m.id}" data-a="${esc(m.a)}" data-b="${esc(m.b)}">Save</button>${r?`<button class="clr" data-clear="${m.id}">Muche felo</button>`:''}</div>`;
+    }else{
+      mid=`<span class="fx-s">${r?`${sa}<i>–</i>${sb}`:'vs'}</span>`;
+    }
+    return `<div class="fx ${state}"><span class="fx-no">${m.final?'F':m.no}</span><span class="fx-a ${fin&&sa>sb?'win':''}">${an}</span>${mid}<span class="fx-b ${fin&&sb>sa?'win':''}">${bn}</span><span class="fx-st">${fin?'Shesh':r?'Cholche':'Baki'}</span>${acts}</div>`;
+  };
+  const rounds=[];list.forEach(m=>(rounds[m.round-1]??=[]).push(m));
+  $('fixtures').innerHTML=rounds.map((ms,i)=>`<div class="rd"><h3>Round ${i+1}</h3><div class="rd-list">${ms.map(row).join('')}</div></div>`).join('')
+    +`<div class="rd rd-final"><h3>Final <span>League er 1st vs 2nd</span></h3><div class="rd-list">${row(fin)}</div></div>`;
+
+  /* champion */
+  if(over(fr)&&fa!=null&&num(fr.sa)!==num(fr.sb)){
     const w=num(fr.sa)>num(fr.sb)?fa:fb;
     $('champName').textContent=names[w];
-    $('champScore').textContent=`Final: ${names[fa]} ${fr.sa} – ${fr.sb} ${names[fb]}`;
-    c.classList.add('on');
-  }else c.classList.remove('on');
+    $('champScore').textContent=`Final e ${names[fa]} ${fr.sa}, ${names[fb]} ${fr.sb}`;
+    $('champ').hidden=false;
+  }else $('champ').hidden=true;
 
-  $('sub').textContent=`${data.teams.length} team · league + final · live points table`;
-  $('names').classList.toggle('on',edit);
+  $('sub').textContent=`${data.teams.length} team er league, tarpor final`;
+  $('tools').hidden=!edit;
 }
 
 /* ---------- team editor ---------- */
-const teamRow=(id,name,i)=>`<div class="tm" data-id="${esc(id)}"><input value="${esc(name)}" maxlength="30" aria-label="Team ${i+1} naam"><button type="button" class="rm" aria-label="Team muche felo">✕</button></div>`;
+const teamRow=(id,name,i)=>`<div class="tm" data-id="${esc(id)}"><input value="${esc(name)}" maxlength="30" aria-label="Team ${i+1} naam"><button type="button" class="rm" aria-label="Team muche felo" title="Team muche felo">✕</button></div>`;
 function drawTeams(){
   $('teamInputs').innerHTML=data.teams.map((t,i)=>teamRow(t.id,t.name,i)).join('');
 }
@@ -297,11 +400,12 @@ $('teamInputs').addEventListener('click',e=>{
 $('addTeam').addEventListener('click',()=>{
   const n=$('teamInputs').children.length;
   if(n>=MAX_TEAMS){st(`Shorboccho ${MAX_TEAMS} ta team.`);return}
-  $('teamInputs').insertAdjacentHTML('beforeend',teamRow('',`Team ${n+1}`,n));
+  $('teamInputs').insertAdjacentHTML('beforeend',teamRow('',freeName([...$('teamInputs').querySelectorAll('input')].map(i=>i.value)),n));
   $('teamInputs').lastElementChild.querySelector('input').select();
 });
 $('saveTeams').addEventListener('click',()=>{
-  const teams=[...$('teamInputs').children].map(r=>({id:r.dataset.id,name:r.querySelector('input').value.trim().slice(0,30)||'Team'}));
+  const typed=[...$('teamInputs').querySelectorAll('input')].map(i=>i.value.trim().slice(0,30));
+  const teams=[...$('teamInputs').children].map((r,i)=>({id:r.dataset.id,name:typed[i]||(typed[i]=freeName(typed))}));
   if(teams.length<2){st('Kompokkhe 2 ta team lagbe.');return}
   const keep=new Set(teams.map(t=>t.id));
   const gone=data.teams.filter(t=>!keep.has(t.id));
@@ -322,7 +426,7 @@ async function save(id,a,b){
   if(sa===''||sb===''){st('Dui team er score-i dite hobe.');return}
   await commit({action:'setMatch',id,a,b,sa:+sa,sb:+sb});
 }
-$('matches').addEventListener('click',e=>{
+$('fixtures').addEventListener('click',e=>{
   const s=e.target.closest('[data-save]');if(s){save(s.dataset.save,s.dataset.a,s.dataset.b);return}
   const c=e.target.closest('[data-clear]');if(c)commit({action:'clearMatch',id:c.dataset.clear});
 });
@@ -359,9 +463,9 @@ async function load(){
     if(!r.ok)throw r.status;
     const d=norm(await r.json());
     if(d.updated>=data.updated){data=d;if(!edit)render()}
-    st(hasApi()?'Live · protita 30 second por update hoy':'API_URL bosano hoy ni, tai scores.json theke dekhacchi (read-only).');
+    st(hasApi()?'Live score, protita 30 second por nijei update hoy.':'API_URL bosano hoy ni, tai scores.json theke dekhacchi (read-only).');
   }catch(e){
-    st('Score load korte parlam na.');
+    st('Score load korte parlam na. Internet check kore page reload koro.');
   }
 }
 render();
