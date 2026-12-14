@@ -157,7 +157,7 @@ const num=v=>v!==''&&v!=null&&Number.isFinite(+v)?+v:null;
 
 /* ---------- Google Apps Script backend ----------
    Paste your Web app URL (ends in /exec) here. See google-apps-script/Code.gs. */
-const API_URL='https://script.google.com/macros/s/AKfycbwfwBxZN-dzxZ54MOx1LDIJprbfJ0mowGdIFayfk0PT4rGd42qqZp-J0_iJDlct5hf8fA/exec';
+const API_URL='https://script.google.com/macros/s/AKfycbz5DRLQSbb69W01sj7Kq5tMAIm-hqWwkzETPc_ZH-8R9XGRcIV_-M3akeCvKrAFdUdm7g/exec';
 const hasApi=()=>/^https:\/\/script\.google(usercontent)?\.com\//.test(API_URL);
 const PW_KEY='carrom-cup-admin';
 const norm=d=>({names:Array.isArray(d?.names)&&d.names.length===4?d.names.map(String):EMPTY.names.slice(),matches:d?.matches&&typeof d.matches==='object'?d.matches:{},updated:+d?.updated||0});
