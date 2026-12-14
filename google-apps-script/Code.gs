@@ -9,13 +9,52 @@
  *  3. Deploy > New deployment > type "Web app"
  *       Execute as: Me      Who has access: Anyone
  *     Copy the Web app URL (ends in /exec) into API_URL in index.html.
+ *     After changing this code: Deploy > Manage deployments > Edit > Version: New version > Deploy.
  *
- * Data is stored as JSON in cell A1 of the first sheet.
+ * Data is stored as JSON in cell A1 of the first sheet:
+ *   { teams: [{id, name}], matches: { "<idA>_<idB>": {a, b, sa, sb}, final: {a, b, sa, sb} }, next, updated }
+ * Every team plays every other team once (round robin), then 1st vs 2nd in the final.
  * Anyone can read the scores (GET). Only requests carrying ADMIN_USER + ADMIN_PASSWORD can change them (POST).
  */
 
-const MATCH_IDS = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'final'];
-const EMPTY = { names: ['Team A', 'Team B', 'Team C', 'Team D'], matches: {}, updated: 0 };
+const MIN_TEAMS = 2;
+const MAX_TEAMS = 20;
+const OLD_FIX = [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2]];
+
+function empty_() {
+  return {
+    teams: [{ id: 't1', name: 'Team A' }, { id: 't2', name: 'Team B' }, { id: 't3', name: 'Team C' }, { id: 't4', name: 'Team D' }],
+    matches: {}, next: 5, updated: 0
+  };
+}
+
+function key_(a, b) { return [a, b].sort().join('_'); }
+
+/* Accepts the current format, and converts the old fixed 4-team format. */
+function norm_(d) {
+  if (!d || typeof d !== 'object') return empty_();
+  if (Array.isArray(d.teams) && d.teams.length) {
+    return {
+      teams: d.teams.map(function (t) { return { id: String(t.id), name: String(t.name) }; }),
+      matches: d.matches && typeof d.matches === 'object' ? d.matches : {},
+      next: Number(d.next) || d.teams.length + 1,
+      updated: Number(d.updated) || 0
+    };
+  }
+  const names = Array.isArray(d.names) ? d.names : empty_().teams.map(function (t) { return t.name; });
+  const teams = names.map(function (n, i) { return { id: 't' + (i + 1), name: String(n) }; });
+  const om = d.matches || {}, matches = {};
+  OLD_FIX.forEach(function (p, k) {
+    const r = om['m' + (k + 1)];
+    if (r && teams[p[0]] && teams[p[1]]) {
+      const a = teams[p[0]].id, b = teams[p[1]].id;
+      matches[key_(a, b)] = { a: a, b: b, sa: r.sa, sb: r.sb };
+    }
+  });
+  const f = om.final;
+  if (f && teams[f.a] && teams[f.b]) matches.final = { a: teams[f.a].id, b: teams[f.b].id, sa: f.sa, sb: f.sb };
+  return { teams: teams, matches: matches, next: teams.length + 1, updated: Number(d.updated) || 0 };
+}
 
 function cell_() {
   return SpreadsheetApp.getActiveSpreadsheet().getSheets()[0].getRange('A1');
@@ -23,8 +62,8 @@ function cell_() {
 
 function read_() {
   const raw = cell_().getValue();
-  if (!raw) return JSON.parse(JSON.stringify(EMPTY));
-  try { return JSON.parse(raw); } catch (e) { return JSON.parse(JSON.stringify(EMPTY)); }
+  if (!raw) return empty_();
+  try { return norm_(JSON.parse(raw)); } catch (e) { return empty_(); }
 }
 
 function json_(obj) {
@@ -57,31 +96,50 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    const data = read_();
+    let data = read_();
+    const ids = data.teams.map(function (t) { return t.id; });
+    const has = function (id) { return ids.indexOf(id) >= 0; };
+
     if (req.action === 'check') {
-      // password check only
+      return json_({ ok: true, data: data });
+
     } else if (req.action === 'setMatch') {
-      if (MATCH_IDS.indexOf(req.id) < 0) throw new Error('Unknown match');
-      const doc = { sa: score_(req.sa), sb: score_(req.sb) };
-      if (req.id === 'final') {
-        const a = Number(req.a), b = Number(req.b);
-        if ([a, b].some(function (t) { return !Number.isInteger(t) || t < 0 || t > 3; }) || a === b) throw new Error('Bad final teams');
-        doc.a = a; doc.b = b;
-      }
-      data.matches[req.id] = doc;
+      const a = String(req.a), b = String(req.b);
+      if (!has(a) || !has(b) || a === b) throw new Error('Unknown teams');
+      if (req.id !== 'final' && req.id !== key_(a, b)) throw new Error('Unknown match');
+      data.matches[req.id] = { a: a, b: b, sa: score_(req.sa), sb: score_(req.sb) };
+
     } else if (req.action === 'clearMatch') {
-      if (MATCH_IDS.indexOf(req.id) < 0) throw new Error('Unknown match');
-      delete data.matches[req.id];
-    } else if (req.action === 'setNames') {
-      if (!Array.isArray(req.names) || req.names.length !== 4) throw new Error('Need 4 names');
-      data.names = req.names.map(function (n) { return String(n).trim().slice(0, 30) || 'Team'; });
+      delete data.matches[String(req.id)];
+
+    } else if (req.action === 'setTeams') {
+      if (!Array.isArray(req.teams) || req.teams.length < MIN_TEAMS || req.teams.length > MAX_TEAMS) {
+        throw new Error('Need ' + MIN_TEAMS + '-' + MAX_TEAMS + ' teams');
+      }
+      const seen = {};
+      const teams = req.teams.map(function (t) {
+        let id = t && has(String(t.id)) ? String(t.id) : 't' + (data.next++);
+        if (seen[id]) throw new Error('Duplicate team');
+        seen[id] = true;
+        return { id: id, name: String((t && t.name) || '').trim().slice(0, 30) || 'Team' };
+      });
+      // drop results of removed teams
+      Object.keys(data.matches).forEach(function (k) {
+        const m = data.matches[k];
+        if (!seen[m.a] || !seen[m.b]) delete data.matches[k];
+      });
+      data.teams = teams;
+
+    } else if (req.action === 'reset') {
+      if (req.keepTeams) data.matches = {};
+      else data = empty_();
+
     } else {
       throw new Error('Unknown action');
     }
-    if (req.action !== 'check') {
-      data.updated = Date.now();
-      cell_().setValue(JSON.stringify(data));
-    }
+
+    data.updated = Date.now();
+    cell_().setValue(JSON.stringify(data));
     return json_({ ok: true, data: data });
   } catch (err) {
     return json_({ ok: false, error: String(err.message || err) });
