@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carrom Cup points table</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3d9a4,#1d140c);--card:light-dark(#fff6e3,#2a1d12);--ink:light-dark(#2b1a0c,#f6e6c8);--mute:light-dark(#7a5a38,#c3a47c);--red:#d22b3a;--blk:light-dark(#1b1b1b,#0a0a0a);--edge:light-dark(#6b3b16,#5a3214);--line:light-dark(#e2c48c,#3b2a1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hind Siliguri",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05;margin:0}
+main{max-width:1000px;margin:0 auto;padding:0 16px 48px}
+button,input{font:inherit}
+button{min-height:44px;border-radius:10px;border:0;padding:0 16px;font-weight:600;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+body:not(.authed)>:not(#login):not(script):not(style){display:none!important}
+body.authed #login{display:none}
+#login{min-height:100vh;display:grid;place-items:center;padding:16px}
+#login form{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:24px;width:min(100%,360px);display:grid;gap:12px}
+#login h1{font-size:36px}
+#login input{height:44px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px}
+#login button{background:var(--red);color:#fff}
+#loginErr{color:var(--red);min-height:1.5em;margin:0;font-size:14px}
+#logout{background:transparent;color:#fbe9c7;border:2px solid #fbe9c7}
+</style>
+<div id="login">
+  <form id="loginForm">
+    <h1>Carrom Cup</h1>
+    <input id="lu" placeholder="Username" autocomplete="username" aria-label="Username" required>
+    <input id="lp" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password" required>
+    <button type="submit">Login</button>
+    <p id="loginErr" role="alert"></p>
+  </form>
+</div>
+<script>
+{
+/* Users: sha256("username:password"). To add or change one, run in the browser console:
+   crypto.subtle.digest('SHA-256',new TextEncoder().encode('name:pass')).then(b=>console.log([...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')))
+   Note: GitHub Pages is static, so this only hides the page; scores.json itself stays public. */
+const USERS={
+  organizer:'ce07aa260dc37429b62700d0f8d9df2568913c88971a40272f33d9aa115869f7',
+  player1:'f5c547438327026ffc9a0ba2ebe09d5f5e34ecfa7c0e61732aed5b98657004d2',
+  player2:'b0f84208bc5b73571dba8247288be1b66cd1748a3a8c546e8589f1b7e38ee758'
+};
+const KEY='carrom-cup-user';
+const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+const ok=()=>document.body.classList.add('authed');
+const saved=sessionStorage.getItem(KEY);
+if(saved&&USERS[saved.split('|')[0]]===saved.split('|')[1])ok();
+document.getElementById('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const u=document.getElementById('lu').value.trim().toLowerCase(),p=document.getElementById('lp').value;
+  const h=await sha(u+':'+p);
+  if(USERS[u]===h){sessionStorage.setItem(KEY,u+'|'+h);ok();document.getElementById('lp').value=''}
+  else document.getElementById('loginErr').textContent='Username ba password vul.';
+});
+document.addEventListener('click',e=>{
+  if(e.target.id==='logout'){sessionStorage.removeItem(KEY);document.body.classList.remove('authed')}
+});
+}
+</script>
+
+<style>
+header{background:var(--edge);color:#fbe9c7;border-bottom:8px solid var(--blk)}
+.hd{max-width:1000px;margin:0 auto;padding:24px 16px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.hd svg{width:96px;height:96px;flex:none}
+.hd h1{font-size:clamp(32px,7vw,48px)}
+.hd p{margin:4px 0 0;opacity:.85}
+.hd .grow{flex:1 1 240px}
+#editBtn{background:#fbe9c7;color:var(--edge)}
+#editBtn[aria-pressed=true]{background:var(--red);color:#fff}
+#status{max-width:1000px;margin:0 auto;padding:8px 16px 0;font-size:14px;color:var(--mute);min-height:30px}
+</style>
+<header>
+  <div class="hd">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <rect x="4" y="4" width="92" height="92" rx="6" fill="#f3d9a4" stroke="#1b1b1b" stroke-width="6"/>
+      <circle cx="12" cy="12" r="6" fill="#1b1b1b"/><circle cx="88" cy="12" r="6" fill="#1b1b1b"/><circle cx="12" cy="88" r="6" fill="#1b1b1b"/><circle cx="88" cy="88" r="6" fill="#1b1b1b"/>
+      <circle cx="50" cy="50" r="18" fill="none" stroke="#6b3b16" stroke-width="2"/>
+      <circle cx="50" cy="50" r="6" fill="#d22b3a"/>
+      <circle cx="40" cy="44" r="5" fill="#1b1b1b"/><circle cx="60" cy="44" r="5" fill="#fff"/><circle cx="44" cy="60" r="5" fill="#fff"/><circle cx="58" cy="60" r="5" fill="#1b1b1b"/>
+    </svg>
+    <div class="grow">
+      <h1>Carrom Cup</h1>
+      <p>4 team · league + final · live points table</p>
+    </div>
+    <button id="editBtn" aria-pressed="false">Score update</button>
+    <button id="logout">Logout</button>
+  </div>
+</header>
+<div id="status">Loading…</div>
+
+<main>
+
+<style>
+.champ{display:none;margin:12px 0 4px;background:var(--red);color:#fff;border-radius:16px;padding:20px;text-align:center}
+.champ.on{display:block}
+.champ h2{font-size:clamp(30px,6vw,44px)}
+.champ p{margin:4px 0 0}
+section{margin-top:28px}
+section>h2{font-size:28px;margin-bottom:12px}
+.tbl{background:var(--card);border-radius:16px;overflow:hidden;border:2px solid var(--line)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:12px 8px;text-align:center;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.t,th.t{text-align:start;padding-inline-start:16px}
+td.t{font-weight:600;font-size:17px}
+td.pts{font-family:"Baloo 2";font-size:22px;font-weight:800}
+tr.q td.t::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red);margin-inline-end:8px;vertical-align:middle}
+.note{font-size:14px;color:var(--mute);margin:8px 2px 0}
+@media(max-width:520px){.hide{display:none}}
+</style>
+<div class="champ" id="champ"><p>🏆 Champion</p><h2 id="champName"></h2><p id="champScore"></p></div>
+
+<section>
+  <h2>Points table</h2>
+  <div class="tbl">
+    <table>
+      <thead><tr><th class="t">Team</th><th>M</th><th>W</th><th>Draw</th><th>L</th><th class="hide">For</th><th class="hide">Against</th><th>Diff</th><th>Pts</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  <p class="note">Jitle 2, draw 1, harle 0 point. Point shoman hole Diff (board point difference) dekhe rank. Lal dag = final-e jabe.</p>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
+.m{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 16px}
+.m.final{border-color:var(--red);grid-column:1/-1}
+.m .lbl{font-size:13px;color:var(--mute);display:flex;justify-content:space-between}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:4px 0;font-size:17px}
+.row b{font-family:"Baloo 2";font-size:24px;min-width:2ch;text-align:end}
+.row.win{font-weight:700}
+.row.win b{color:var(--red)}
+.m input[type=number]{width:72px;height:44px;font-size:18px;text-align:center;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.save{background:var(--blk);color:#fff}
+.clr{background:transparent;color:var(--mute);border:2px solid var(--line)}
+.tbd{color:var(--mute);font-style:italic}
+</style>
+<section>
+  <h2>Fixture &amp; result</h2>
+  <div class="grid" id="matches"></div>
+</section>
+
+<style>
+#names{display:none}
+#names.on{display:block}
+.nm{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px}
+.nm input{width:100%;height:44px;border-radius:8px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;font-size:16px}
+</style>
+<section id="names">
+  <h2>Team er naam</h2>
+  <div class="nm" id="nameInputs"></div>
+  <div class="acts"><button class="save" id="saveNames">Naam save koro</button></div>
+  <h2 style="margin-top:24px">GitHub settings</h2>
+  <div class="nm">
+    <input id="ghRepo" placeholder="username/repo" aria-label="GitHub repo (username/repo)">
+    <input id="ghBranch" placeholder="main" aria-label="Branch">
+    <input id="ghToken" type="password" placeholder="GitHub token" autocomplete="off" aria-label="GitHub token">
+  </div>
+  <div class="acts"><button class="save" id="saveGh">Settings save koro</button><button class="clr" id="forgetGh">Token muche felo</button></div>
+  <p class="note">Shudhu organizer er kache token thakbe, tai shudhu se-i save korte parbe. Token shudhu ei browser e thake. Onnora shudhu dekhte parbe.</p>
+</section>
+
+</main>
+
+<script>
+{
+const FILE='scores.json';
+const FIX=[[0,1],[2,3],[0,2],[1,3],[0,3],[1,2]];
+const ROUND=[1,1,2,2,3,3];
+const EMPTY={names:['Team A','Team B','Team C','Team D'],matches:{},updated:0};
+let data=structuredClone(EMPTY);
+let edit=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st=t=>{$('status').textContent=t};
+const num=v=>v!==''&&v!=null&&Number.isFinite(+v)?+v:null;
+
+/* ---------- GitHub settings (stored only in this browser) ---------- */
+const CFG_KEY='carrom-cup-github';
+function guessRepo(){
+  const m=location.hostname.match(/^([^.]+)\.github\.io$/i);if(!m)return '';
+  const seg=location.pathname.split('/').filter(Boolean)[0];
+  return seg&&!seg.includes('.')?`${m[1]}/${seg}`:`${m[1]}/${m[1]}.github.io`;
+}
+let cfg={repo:'',branch:'main',token:''};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem(CFG_KEY)||'{}'))}catch(e){}
+if(!cfg.repo)cfg.repo=guessRepo();
+
+const b64=s=>{let x='';new TextEncoder().encode(s).forEach(c=>x+=String.fromCharCode(c));return btoa(x)};
+const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const norm=d=>({names:Array.isArray(d?.names)&&d.names.length===4?d.names.map(String):EMPTY.names.slice(),matches:d?.matches&&typeof d.matches==='object'?d.matches:{},updated:+d?.updated||0});
+
+/* Read the latest file from GitHub, apply the change, commit it back.
+   Retries once if someone else committed in between. */
+async function commit(mutate,msg){
+  if(!cfg.repo||!cfg.token){st('Age niche GitHub repo ar token dao.');return false}
+  const url=`https://api.github.com/repos/${cfg.repo}/contents/${FILE}`;
+  const headers={Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json'};
+  st('Save hocche…');
+  try{
+    for(let i=0;i<3;i++){
+      const g=await fetch(`${url}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`,{headers,cache:'no-store'});
+      let sha=null,cur=structuredClone(EMPTY);
+      if(g.ok){const j=await g.json();sha=j.sha;cur=norm(JSON.parse(unb64(j.content)))}
+      else if(g.status!==404)throw g.status;
+      const next=mutate(cur);next.updated=Date.now();
+      const p=await fetch(url,{method:'PUT',headers,body:JSON.stringify({message:msg,branch:cfg.branch,content:b64(JSON.stringify(next,null,2)+'\n'),...(sha?{sha}:{})})});
+      if(p.ok){data=next;render();st('Save hoyeche ✓ (GitHub Pages e shobai ~1 minute por dekhbe)');return true}
+      if(p.status!==409&&p.status!==422)throw p.status;
+    }
+    throw 'conflict';
+  }catch(e){
+    st(e===401?'Token thik nei (401). Notun token dao.'
+      :e===403||e===404?'Repo khuje pai ni ba token er write permission nei ('+e+').'
+      :'Save hoyni: '+e);
+    return false;
+  }
+}
+
+/* ---------- table ---------- */
+function table(){
+  const names=data.names,res=data.matches;
+  const s=names.map((n,i)=>({i,n,m:0,w:0,l:0,f:0,a:0,p:0}));
+  FIX.forEach(([x,y],k)=>{
+    const r=res['m'+(k+1)];if(!r)return;
+    const A=s[x],B=s[y],sa=num(r.sa),sb=num(r.sb);if(sa==null||sb==null)return;
+    A.m++;B.m++;A.f+=sa;A.a+=sb;B.f+=sb;B.a+=sa;
+    if(sa>sb){A.w++;B.l++;A.p+=2}else if(sb>sa){B.w++;A.l++;B.p+=2}else{A.p++;B.p++}
+  });
+  return s.sort((a,b)=>b.p-a.p||(b.f-b.a)-(a.f-a.a)||b.f-a.f||a.i-b.i);
+}
+const leagueDone=()=>FIX.every((_,k)=>data.matches['m'+(k+1)]);
+
+function render(){
+  const names=data.names,res=data.matches;
+  const s=table(),done=leagueDone();
+  $('tbody').innerHTML=s.map((t,k)=>{const d=t.f-t.a;return `<tr class="${k<2&&s.some(x=>x.m)?'q':''}"><td class="t">${esc(t.n)}</td><td>${t.m}</td><td>${t.w}</td><td>${t.m-t.w-t.l}</td><td>${t.l}</td><td class="hide">${t.f}</td><td class="hide">${t.a}</td><td>${d>0?'+':''}${d}</td><td class="pts">${t.p}</td></tr>`}).join('');
+
+  const list=FIX.map(([x,y],k)=>({id:'m'+(k+1),lbl:`Match ${k+1} · Round ${ROUND[k]}`,a:x,b:y}));
+  const fr=res.final;
+  let fa=null,fb=null;
+  if(fr&&fr.a!=null){fa=fr.a;fb=fr.b}else if(done){fa=s[0].i;fb=s[1].i}
+  list.push({id:'final',lbl:'🏆 Final · 1st vs 2nd',a:fa,b:fb,final:true});
+
+  $('matches').innerHTML=list.map(m=>{
+    const r=res[m.id],tbd=m.a==null;
+    const an=tbd?'<span class="tbd">League er 1st</span>':esc(names[m.a]);
+    const bn=tbd?'<span class="tbd">League er 2nd</span>':esc(names[m.b]);
+    const sa=r?num(r.sa):null,sb=r?num(r.sb):null;
+    const wa=r&&sa>sb,wb=r&&sb>sa;
+    let body;
+    if(edit&&!tbd){
+      body=`<div class="row"><span>${an}</span><input type="number" min="0" inputmode="numeric" id="${m.id}-a" value="${sa??''}" aria-label="${an} score"></div>
+      <div class="row"><span>${bn}</span><input type="number" min="0" inputmode="numeric" id="${m.id}-b" value="${sb??''}" aria-label="${bn} score"></div>
+      <div class="acts"><button class="save" data-save="${m.id}" data-a="${m.a}" data-b="${m.b}">Save</button>${r?`<button class="clr" data-clear="${m.id}">Muche felo</button>`:''}</div>`;
+    }else{
+      body=`<div class="row ${wa?'win':''}"><span>${an}</span><b>${r?sa:'–'}</b></div><div class="row ${wb?'win':''}"><span>${bn}</span><b>${r?sb:'–'}</b></div>`;
+    }
+    return `<div class="m ${m.final?'final':''}"><div class="lbl"><span>${m.lbl}</span><span>${r?'Shesh':'Baki'}</span></div>${body}</div>`;
+  }).join('');
+
+  const c=$('champ');
+  if(fr&&fa!=null&&num(fr.sa)!==num(fr.sb)){
+    const w=num(fr.sa)>num(fr.sb)?fa:fb;
+    $('champName').textContent=names[w];
+    $('champScore').textContent=`Final: ${names[fa]} ${fr.sa} – ${fr.sb} ${names[fb]}`;
+    c.classList.add('on');
+  }else c.classList.remove('on');
+
+  $('names').classList.toggle('on',edit);
+}
+function drawNames(){
+  $('nameInputs').innerHTML=data.names.map((n,i)=>`<input id="nm${i}" value="${esc(n)}" maxlength="30" aria-label="Team ${i+1} naam">`).join('');
+  $('ghRepo').value=cfg.repo;$('ghBranch').value=cfg.branch;$('ghToken').value=cfg.token;
+}
+
+/* ---------- actions ---------- */
+async function save(id,a,b){
+  const sa=$(id+'-a').value,sb=$(id+'-b').value;
+  if(sa===''||sb===''){st('Dui team er score-i dite hobe.');return}
+  const doc={sa:+sa,sb:+sb};
+  if(id==='final'){doc.a=+a;doc.b=+b}
+  await commit(d=>{d.matches[id]=doc;return d},`Score: ${id} ${doc.sa}-${doc.sb}`);
+}
+async function clear(id){
+  await commit(d=>{delete d.matches[id];return d},`Clear ${id}`);
+}
+
+$('matches').addEventListener('click',e=>{
+  const s=e.target.closest('[data-save]');if(s){save(s.dataset.save,s.dataset.a,s.dataset.b);return}
+  const c=e.target.closest('[data-clear]');if(c)clear(c.dataset.clear);
+});
+$('editBtn').addEventListener('click',()=>{
+  edit=!edit;$('editBtn').setAttribute('aria-pressed',edit);
+  $('editBtn').textContent=edit?'Edit shesh':'Score update';
+  if(edit)drawNames();
+  render();
+});
+$('saveNames').addEventListener('click',()=>{
+  const n=data.names.map((x,i)=>($('nm'+i).value.trim()||x).slice(0,30));
+  commit(d=>{d.names=n;return d},'Team names');
+});
+$('saveGh').addEventListener('click',()=>{
+  cfg={repo:$('ghRepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/+$/,''),branch:$('ghBranch').value.trim()||'main',token:$('ghToken').value.trim()};
+  localStorage.setItem(CFG_KEY,JSON.stringify(cfg));
+  st('GitHub settings ei browser e save hoyeche.');
+});
+$('forgetGh').addEventListener('click',()=>{
+  localStorage.removeItem(CFG_KEY);cfg={repo:guessRepo(),branch:'main',token:''};drawNames();
+  st('Token muche fela hoyeche.');
+});
+
+/* ---------- load (viewers poll the published scores.json) ---------- */
+async function load(){
+  try{
+    const r=await fetch(FILE+'?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw r.status;
+    const d=norm(await r.json());
+    // never go back to an older copy (Pages takes ~1 min to publish a commit)
+    if(d.updated>=data.updated){data=d;if(!edit)render()}
+    st('Live · protita 30 second por update hoy');
+  }catch(e){
+    st(location.protocol==='file:'?'File hishebe khola: scores.json load hoy na. GitHub Pages ba local server e kholo.':'scores.json load korte parlam na.');
+  }
+}
+render();
+load();
+setInterval(load,30000);
+}
+</script>
+</body>
+</html>
