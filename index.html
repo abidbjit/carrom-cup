@@ -162,14 +162,12 @@ tr.q td.t::before{content:"";display:inline-block;width:10px;height:10px;border-
   <h2>Team er naam</h2>
   <div class="nm" id="nameInputs"></div>
   <div class="acts"><button class="save" id="saveNames">Naam save koro</button></div>
-  <h2 style="margin-top:24px">GitHub settings</h2>
+  <h2 style="margin-top:24px">Organizer password</h2>
   <div class="nm">
-    <input id="ghRepo" placeholder="username/repo" aria-label="GitHub repo (username/repo)">
-    <input id="ghBranch" placeholder="main" aria-label="Branch">
-    <input id="ghToken" type="password" placeholder="GitHub token" autocomplete="off" aria-label="GitHub token">
+    <input id="adminPw" type="password" placeholder="Organizer password" autocomplete="off" aria-label="Organizer password">
   </div>
-  <div class="acts"><button class="save" id="saveGh">Settings save koro</button><button class="clr" id="forgetGh">Token muche felo</button></div>
-  <p class="note">Shudhu organizer er kache token thakbe, tai shudhu se-i save korte parbe. Token shudhu ei browser e thake. Onnora shudhu dekhte parbe.</p>
+  <div class="acts"><button class="save" id="savePw">Password check koro</button><button class="clr" id="forgetPw">Password muche felo</button></div>
+  <p class="note">Score save korte organizer password lagbe. Password Google er server e check hoy, page e lekha thake na. Ei browser e mone rakha hoy jotokkhon tab khola.</p>
 </section>
 
 </main>
@@ -187,46 +185,32 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const st=t=>{$('status').textContent=t};
 const num=v=>v!==''&&v!=null&&Number.isFinite(+v)?+v:null;
 
-/* ---------- GitHub settings (stored only in this browser) ---------- */
-const CFG_KEY='carrom-cup-github';
-function guessRepo(){
-  const m=location.hostname.match(/^([^.]+)\.github\.io$/i);if(!m)return '';
-  const seg=location.pathname.split('/').filter(Boolean)[0];
-  return seg&&!seg.includes('.')?`${m[1]}/${seg}`:`${m[1]}/${m[1]}.github.io`;
-}
-let cfg={repo:'',branch:'main',token:''};
-try{Object.assign(cfg,JSON.parse(localStorage.getItem(CFG_KEY)||'{}'))}catch(e){}
-if(!cfg.repo)cfg.repo=guessRepo();
-
-const b64=s=>{let x='';new TextEncoder().encode(s).forEach(c=>x+=String.fromCharCode(c));return btoa(x)};
-const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+/* ---------- Google Apps Script backend ----------
+   Paste your Web app URL (ends in /exec) here. See google-apps-script/Code.gs. */
+const API_URL='https://script.google.com/macros/s/AKfycbwfwBxZN-dzxZ54MOx1LDIJprbfJ0mowGdIFayfk0PT4rGd42qqZp-J0_iJDlct5hf8fA/exec';
+const hasApi=()=>/^https:\/\/script\.google(usercontent)?\.com\//.test(API_URL);
+const PW_KEY='carrom-cup-admin';
 const norm=d=>({names:Array.isArray(d?.names)&&d.names.length===4?d.names.map(String):EMPTY.names.slice(),matches:d?.matches&&typeof d.matches==='object'?d.matches:{},updated:+d?.updated||0});
 
-/* Read the latest file from GitHub, apply the change, commit it back.
-   Retries once if someone else committed in between. */
-async function commit(mutate,msg){
-  if(!cfg.repo||!cfg.token){st('Age niche GitHub repo ar token dao.');return false}
-  const url=`https://api.github.com/repos/${cfg.repo}/contents/${FILE}`;
-  const headers={Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json'};
+/* Send one change to the backend; the server checks the password and saves. */
+async function commit(req){
+  if(!hasApi()){st('index.html e API_URL bosano hoy ni.');return false}
+  const password=sessionStorage.getItem(PW_KEY);
+  if(!password){st('Age niche organizer password dao.');return false}
   st('Save hocche…');
   try{
-    for(let i=0;i<3;i++){
-      const g=await fetch(`${url}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`,{headers,cache:'no-store'});
-      let sha=null,cur=structuredClone(EMPTY);
-      if(g.ok){const j=await g.json();sha=j.sha;cur=norm(JSON.parse(unb64(j.content)))}
-      else if(g.status!==404)throw g.status;
-      const next=mutate(cur);next.updated=Date.now();
-      const p=await fetch(url,{method:'PUT',headers,body:JSON.stringify({message:msg,branch:cfg.branch,content:b64(JSON.stringify(next,null,2)+'\n'),...(sha?{sha}:{})})});
-      if(p.ok){data=next;render();st('Save hoyeche ✓ (GitHub Pages e shobai ~1 minute por dekhbe)');return true}
-      if(p.status!==409&&p.status!==422)throw p.status;
+    // text/plain keeps this a "simple" request, which Apps Script accepts cross-origin
+    const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...req,password})});
+    const j=await r.json();
+    if(!j.ok){
+      if(j.error==='wrong_password')sessionStorage.removeItem(PW_KEY);
+      st(j.error==='wrong_password'?'Password vul. Abar dao.':'Save hoyni: '+j.error);
+      return false;
     }
-    throw 'conflict';
-  }catch(e){
-    st(e===401?'Token thik nei (401). Notun token dao.'
-      :e===403||e===404?'Repo khuje pai ni ba token er write permission nei ('+e+').'
-      :'Save hoyni: '+e);
-    return false;
-  }
+    data=norm(j.data);render();if(edit)drawNames();
+    st(req.action==='check'?'Password thik ache ✓ Ekhon score save korte paro.':'Save hoyeche ✓');
+    return true;
+  }catch(e){st('Server e pouchate parlam na: '+e.message);return false}
 }
 
 /* ---------- table ---------- */
@@ -283,7 +267,7 @@ function render(){
 }
 function drawNames(){
   $('nameInputs').innerHTML=data.names.map((n,i)=>`<input id="nm${i}" value="${esc(n)}" maxlength="30" aria-label="Team ${i+1} naam">`).join('');
-  $('ghRepo').value=cfg.repo;$('ghBranch').value=cfg.branch;$('ghToken').value=cfg.token;
+  $('adminPw').value=sessionStorage.getItem(PW_KEY)||'';
 }
 
 /* ---------- actions ---------- */
@@ -292,10 +276,10 @@ async function save(id,a,b){
   if(sa===''||sb===''){st('Dui team er score-i dite hobe.');return}
   const doc={sa:+sa,sb:+sb};
   if(id==='final'){doc.a=+a;doc.b=+b}
-  await commit(d=>{d.matches[id]=doc;return d},`Score: ${id} ${doc.sa}-${doc.sb}`);
+  await commit({action:'setMatch',id,...doc});
 }
 async function clear(id){
-  await commit(d=>{delete d.matches[id];return d},`Clear ${id}`);
+  await commit({action:'clearMatch',id});
 }
 
 $('matches').addEventListener('click',e=>{
@@ -310,29 +294,28 @@ $('editBtn').addEventListener('click',()=>{
 });
 $('saveNames').addEventListener('click',()=>{
   const n=data.names.map((x,i)=>($('nm'+i).value.trim()||x).slice(0,30));
-  commit(d=>{d.names=n;return d},'Team names');
+  commit({action:'setNames',names:n});
 });
-$('saveGh').addEventListener('click',()=>{
-  cfg={repo:$('ghRepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/+$/,''),branch:$('ghBranch').value.trim()||'main',token:$('ghToken').value.trim()};
-  localStorage.setItem(CFG_KEY,JSON.stringify(cfg));
-  st('GitHub settings ei browser e save hoyeche.');
+$('savePw').addEventListener('click',()=>{
+  const p=$('adminPw').value;if(!p){st('Password dao.');return}
+  sessionStorage.setItem(PW_KEY,p);
+  commit({action:'check'});
 });
-$('forgetGh').addEventListener('click',()=>{
-  localStorage.removeItem(CFG_KEY);cfg={repo:guessRepo(),branch:'main',token:''};drawNames();
-  st('Token muche fela hoyeche.');
+$('forgetPw').addEventListener('click',()=>{
+  sessionStorage.removeItem(PW_KEY);$('adminPw').value='';
+  st('Password muche fela hoyeche.');
 });
 
-/* ---------- load (viewers poll the published scores.json) ---------- */
+/* ---------- load (everyone polls the backend; falls back to scores.json) ---------- */
 async function load(){
   try{
-    const r=await fetch(FILE+'?t='+Date.now(),{cache:'no-store'});
+    const r=await fetch(hasApi()?API_URL:FILE+'?t='+Date.now(),{cache:'no-store'});
     if(!r.ok)throw r.status;
     const d=norm(await r.json());
-    // never go back to an older copy (Pages takes ~1 min to publish a commit)
     if(d.updated>=data.updated){data=d;if(!edit)render()}
-    st('Live · protita 30 second por update hoy');
+    st(hasApi()?'Live · protita 30 second por update hoy':'API_URL bosano hoy ni, tai scores.json theke dekhacchi (read-only).');
   }catch(e){
-    st(location.protocol==='file:'?'File hishebe khola: scores.json load hoy na. GitHub Pages ba local server e kholo.':'scores.json load korte parlam na.');
+    st('Score load korte parlam na.');
   }
 }
 render();
