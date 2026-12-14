@@ -5,12 +5,13 @@
  *  1. Create a Google Sheet, then Extensions > Apps Script. Paste this file as Code.gs.
  *  2. Project Settings (gear icon) > Script Properties > Add property:
  *       ADMIN_PASSWORD = <the organizer password>
+ *       ADMIN_USER     = <the organizer username>   (optional, default "organizer")
  *  3. Deploy > New deployment > type "Web app"
  *       Execute as: Me      Who has access: Anyone
  *     Copy the Web app URL (ends in /exec) into API_URL in index.html.
  *
  * Data is stored as JSON in cell A1 of the first sheet.
- * Anyone can read the scores (GET). Only requests carrying ADMIN_PASSWORD can change them (POST).
+ * Anyone can read the scores (GET). Only requests carrying ADMIN_USER + ADMIN_PASSWORD can change them (POST).
  */
 
 const MATCH_IDS = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'final'];
@@ -44,9 +45,11 @@ function doPost(e) {
   let req;
   try { req = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'bad_request' }); }
 
-  const pass = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD');
+  const props = PropertiesService.getScriptProperties();
+  const pass = props.getProperty('ADMIN_PASSWORD');
+  const user = (props.getProperty('ADMIN_USER') || 'organizer').toLowerCase();
   if (!pass) return json_({ ok: false, error: 'ADMIN_PASSWORD is not set in Script Properties' });
-  if (req.password !== pass) {
+  if (String(req.username || '').toLowerCase() !== user || req.password !== pass) {
     Utilities.sleep(1000); // slow down password guessing
     return json_({ ok: false, error: 'wrong_password' });
   }

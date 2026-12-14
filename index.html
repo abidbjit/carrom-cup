@@ -22,52 +22,27 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 <body>
 
 <style>
-body:not(.authed)>:not(#login):not(script):not(style){display:none!important}
-body.authed #login{display:none}
-#login{min-height:100vh;display:grid;place-items:center;padding:16px}
-#login form{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:24px;width:min(100%,360px);display:grid;gap:12px}
-#login h1{font-size:36px}
-#login input{height:44px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px}
-#login button{background:var(--red);color:#fff}
+body:not(.admin) #editBtn,body:not(.admin) #logout,body.admin #loginBtn{display:none}
+#loginBtn,#logout{background:transparent;color:#fbe9c7;border:2px solid #fbe9c7}
+#loginDlg{border:2px solid var(--line);border-radius:16px;padding:0;background:var(--card);color:var(--ink);width:min(92vw,360px)}
+#loginDlg::backdrop{background:#0008}
+#loginDlg form{padding:24px;display:grid;gap:12px}
+#loginDlg h2{font-size:28px}
+#loginDlg input{height:44px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px}
+#loginDlg .acts{display:flex;gap:8px}
+#loginDlg .go{background:var(--red);color:#fff;flex:1}
+#loginDlg .no{background:transparent;color:var(--mute);border:2px solid var(--line)}
 #loginErr{color:var(--red);min-height:1.5em;margin:0;font-size:14px}
-#logout{background:transparent;color:#fbe9c7;border:2px solid #fbe9c7}
 </style>
-<div id="login">
+<dialog id="loginDlg">
   <form id="loginForm">
-    <h1>Carrom Cup</h1>
+    <h2>Organizer login</h2>
     <input id="lu" placeholder="Username" autocomplete="username" aria-label="Username" required>
     <input id="lp" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password" required>
-    <button type="submit">Login</button>
     <p id="loginErr" role="alert"></p>
+    <div class="acts"><button type="button" class="no" id="loginCancel">Cancel</button><button type="submit" class="go">Login</button></div>
   </form>
-</div>
-<script>
-{
-/* Users: sha256("username:password"). To add or change one, run in the browser console:
-   crypto.subtle.digest('SHA-256',new TextEncoder().encode('name:pass')).then(b=>console.log([...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')))
-   Note: GitHub Pages is static, so this only hides the page; scores.json itself stays public. */
-const USERS={
-  organizer:'ce07aa260dc37429b62700d0f8d9df2568913c88971a40272f33d9aa115869f7',
-  player1:'f5c547438327026ffc9a0ba2ebe09d5f5e34ecfa7c0e61732aed5b98657004d2',
-  player2:'b0f84208bc5b73571dba8247288be1b66cd1748a3a8c546e8589f1b7e38ee758'
-};
-const KEY='carrom-cup-user';
-const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('');
-const ok=()=>document.body.classList.add('authed');
-const saved=sessionStorage.getItem(KEY);
-if(saved&&USERS[saved.split('|')[0]]===saved.split('|')[1])ok();
-document.getElementById('loginForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const u=document.getElementById('lu').value.trim().toLowerCase(),p=document.getElementById('lp').value;
-  const h=await sha(u+':'+p);
-  if(USERS[u]===h){sessionStorage.setItem(KEY,u+'|'+h);ok();document.getElementById('lp').value=''}
-  else document.getElementById('loginErr').textContent='Username ba password vul.';
-});
-document.addEventListener('click',e=>{
-  if(e.target.id==='logout'){sessionStorage.removeItem(KEY);document.body.classList.remove('authed')}
-});
-}
-</script>
+</dialog>
 
 <style>
 header{background:var(--edge);color:#fbe9c7;border-bottom:8px solid var(--blk)}
@@ -93,6 +68,7 @@ header{background:var(--edge);color:#fbe9c7;border-bottom:8px solid var(--blk)}
       <h1>Carrom Cup</h1>
       <p>4 team · league + final · live points table</p>
     </div>
+    <button id="loginBtn">Organizer login</button>
     <button id="editBtn" aria-pressed="false">Score update</button>
     <button id="logout">Logout</button>
   </div>
@@ -162,12 +138,6 @@ tr.q td.t::before{content:"";display:inline-block;width:10px;height:10px;border-
   <h2>Team er naam</h2>
   <div class="nm" id="nameInputs"></div>
   <div class="acts"><button class="save" id="saveNames">Naam save koro</button></div>
-  <h2 style="margin-top:24px">Organizer password</h2>
-  <div class="nm">
-    <input id="adminPw" type="password" placeholder="Organizer password" autocomplete="off" aria-label="Organizer password">
-  </div>
-  <div class="acts"><button class="save" id="savePw">Password check koro</button><button class="clr" id="forgetPw">Password muche felo</button></div>
-  <p class="note">Score save korte organizer password lagbe. Password Google er server e check hoy, page e lekha thake na. Ei browser e mone rakha hoy jotokkhon tab khola.</p>
 </section>
 
 </main>
@@ -192,23 +162,37 @@ const hasApi=()=>/^https:\/\/script\.google(usercontent)?\.com\//.test(API_URL);
 const PW_KEY='carrom-cup-admin';
 const norm=d=>({names:Array.isArray(d?.names)&&d.names.length===4?d.names.map(String):EMPTY.names.slice(),matches:d?.matches&&typeof d.matches==='object'?d.matches:{},updated:+d?.updated||0});
 
-/* Send one change to the backend; the server checks the password and saves. */
+/* Organizer session: username + password kept only while this tab is open.
+   The real check happens on Google's server on every save. */
+let admin=null;
+try{admin=JSON.parse(sessionStorage.getItem(PW_KEY))}catch(e){}
+function setAdmin(a){
+  admin=a;
+  if(a)sessionStorage.setItem(PW_KEY,JSON.stringify(a));else sessionStorage.removeItem(PW_KEY);
+  document.body.classList.toggle('admin',!!a);
+  if(!a&&edit){edit=false;$('editBtn').setAttribute('aria-pressed',false);$('editBtn').textContent='Score update';render()}
+}
+
+/* Send one request to the backend; the server checks username + password. */
+async function send(req,creds){
+  const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+    // text/plain keeps this a "simple" request, which Apps Script accepts cross-origin
+    body:JSON.stringify({...req,username:creds.u,password:creds.p})});
+  return r.json();
+}
 async function commit(req){
   if(!hasApi()){st('index.html e API_URL bosano hoy ni.');return false}
-  const password=sessionStorage.getItem(PW_KEY);
-  if(!password){st('Age niche organizer password dao.');return false}
+  if(!admin){st('Age organizer login koro.');return false}
   st('Save hocche…');
   try{
-    // text/plain keeps this a "simple" request, which Apps Script accepts cross-origin
-    const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...req,password})});
-    const j=await r.json();
+    const j=await send(req,admin);
     if(!j.ok){
-      if(j.error==='wrong_password')sessionStorage.removeItem(PW_KEY);
-      st(j.error==='wrong_password'?'Password vul. Abar dao.':'Save hoyni: '+j.error);
+      if(j.error==='wrong_password'){setAdmin(null);st('Login er meyad shesh. Abar login koro.')}
+      else st('Save hoyni: '+j.error);
       return false;
     }
     data=norm(j.data);render();if(edit)drawNames();
-    st(req.action==='check'?'Password thik ache ✓ Ekhon score save korte paro.':'Save hoyeche ✓');
+    st('Save hoyeche ✓');
     return true;
   }catch(e){st('Server e pouchate parlam na: '+e.message);return false}
 }
@@ -267,7 +251,6 @@ function render(){
 }
 function drawNames(){
   $('nameInputs').innerHTML=data.names.map((n,i)=>`<input id="nm${i}" value="${esc(n)}" maxlength="30" aria-label="Team ${i+1} naam">`).join('');
-  $('adminPw').value=sessionStorage.getItem(PW_KEY)||'';
 }
 
 /* ---------- actions ---------- */
@@ -296,15 +279,24 @@ $('saveNames').addEventListener('click',()=>{
   const n=data.names.map((x,i)=>($('nm'+i).value.trim()||x).slice(0,30));
   commit({action:'setNames',names:n});
 });
-$('savePw').addEventListener('click',()=>{
-  const p=$('adminPw').value;if(!p){st('Password dao.');return}
-  sessionStorage.setItem(PW_KEY,p);
-  commit({action:'check'});
+/* ---------- organizer login ---------- */
+$('loginBtn').addEventListener('click',()=>{$('loginErr').textContent='';$('loginDlg').showModal();$('lu').focus()});
+$('loginCancel').addEventListener('click',()=>$('loginDlg').close());
+$('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!hasApi()){$('loginErr').textContent='index.html e API_URL bosano hoy ni.';return}
+  const creds={u:$('lu').value.trim().toLowerCase(),p:$('lp').value};
+  const btn=e.submitter;if(btn)btn.disabled=true;
+  $('loginErr').textContent='Check hocche…';
+  try{
+    const j=await send({action:'check'},creds);
+    if(j.ok){setAdmin(creds);$('lp').value='';$('loginDlg').close();st('Organizer hishebe login hoyeche ✓ "Score update" chapo.')}
+    else $('loginErr').textContent=j.error==='wrong_password'?'Username ba password vul.':j.error;
+  }catch(err){$('loginErr').textContent='Server e pouchate parlam na.'}
+  finally{if(btn)btn.disabled=false}
 });
-$('forgetPw').addEventListener('click',()=>{
-  sessionStorage.removeItem(PW_KEY);$('adminPw').value='';
-  st('Password muche fela hoyeche.');
-});
+$('logout').addEventListener('click',()=>{setAdmin(null);st('Logout hoyeche.')});
+setAdmin(admin&&admin.u&&admin.p?admin:null);
 
 /* ---------- load (everyone polls the backend; falls back to scores.json) ---------- */
 async function load(){
