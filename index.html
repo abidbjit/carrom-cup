@@ -15,6 +15,8 @@
   --ink:light-dark(#10231C,#E6EEE9);
   --mute:light-dark(#5B6C64,#8FA39A);
   --line:light-dark(#DCE3DE,#24352E);
+  --sk:light-dark(#E4EAE6,#1B2924);
+  --sk-hi:light-dark(#F3F6F4,#26372F);
   --board:#0E4D3A;      /* carrom green: header, primary actions */
   --board-ink:#F1EEE4;  /* ivory coin */
   --queen:#C62B2B;      /* the red queen: live games, winners, final */
@@ -111,10 +113,34 @@ tr.q td.rk{box-shadow:inset 4px 0 0 var(--queen);color:var(--queen)}
 .fx.live .fx-st{color:var(--queen)}
 .fx.live .fx-st::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--queen);margin-inline-end:6px;vertical-align:1px;animation:blink 1.4s infinite}
 .fx.done .fx-st{color:var(--ink)}
-.fx-s.ed{font:inherit;gap:6px}
-.fx-s.ed input{width:58px;height:44px;text-align:center;font-size:18px;font-weight:700;border-radius:8px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink)}
-.fx-act{grid-column:2/-1;display:flex;gap:8px;justify-content:center;margin-top:10px}
-.fx-act button{min-height:38px;padding:0 14px;font-size:14px}
+.fx-act{grid-column:2/-1;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:10px}
+.fx-act button,.bf-act button{min-height:40px;padding:0 14px;font-size:14px}
+.fx-msg{font-size:13px;color:var(--mute)}
+
+/* board history */
+.fx-h{grid-column:1/-1;margin-top:10px}
+.fx-h summary{font-size:13px;color:var(--mute);cursor:pointer;width:max-content;margin-inline:auto;padding:4px 8px;border-radius:6px}
+.fx-h summary:focus-visible{outline:3px solid var(--queen)}
+.bh{list-style:none;margin:8px auto 0;padding:0;max-width:440px;font-size:14px}
+.bh li{display:grid;grid-template-columns:4.75rem minmax(0,1fr) auto;column-gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.bh-n{color:var(--mute);font-size:13px}
+.bh-w{font-weight:600;overflow-wrap:anywhere}
+.bh-s{grid-row:span 2;align-self:center;font-stretch:62%;font-weight:800;font-size:19px}
+.bh-d{grid-column:2;font-size:12px;color:var(--mute)}
+
+/* board entry form */
+.bf{grid-column:1/-1;margin-top:12px;padding:14px;border-radius:10px;background:var(--paper);display:flex;flex-wrap:wrap;gap:14px 20px;align-items:flex-end}
+.bf-t{width:100%;margin:0;font-stretch:72%;font-weight:800;font-size:17px}
+.bf fieldset{border:0;margin:0;padding:0;min-width:0}
+.bf legend,.coin>span{display:block;font-size:12px;color:var(--mute);margin-bottom:6px;padding:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{position:relative}
+.chip input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.chip span{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface);font-size:14px;font-weight:600}
+.chip input:checked+span{background:var(--board);border-color:var(--board);color:var(--board-ink)}
+.chip input:focus-visible+span{outline:3px solid var(--queen);outline-offset:2px}
+.coin input{width:84px;height:40px;text-align:center;font-size:17px;font-weight:700;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
+.bf-act{width:100%;display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:560px){
   .fx{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);row-gap:4px;padding:12px}
   .fx-no{display:none}
@@ -139,9 +165,46 @@ tr.q td.rk{box-shadow:inset 4px 0 0 var(--queen);color:var(--queen)}
 #loginDlg h2{font-size:28px}
 #loginDlg p.sub{margin:-4px 0 4px;font-size:14px;color:var(--mute)}
 #loginDlg input{height:46px;border-radius:8px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);padding:0 12px;font-size:16px}
+.pw{position:relative;display:grid}
+#loginDlg .pw input{padding-inline-end:96px}
+#pwToggle{position:absolute;inset-block:4px;inset-inline-end:4px;min-height:0;padding:0 12px;border-radius:6px;background:transparent;color:var(--board);font-size:14px;font-weight:600}
+#pwToggle:hover{background:var(--surface)}
 #loginDlg .acts{margin-top:4px}
 #loginDlg .save{flex:1}
 #loginErr{color:var(--queen);min-height:1.4em;margin:0;font-size:14px}
+
+/* ---------- loading: skeleton, save progress bar, button spinner ---------- */
+.sk{display:inline-block;vertical-align:middle;height:12px;max-width:100%;border-radius:6px;background:linear-gradient(90deg,var(--sk) 30%,var(--sk-hi) 50%,var(--sk) 70%);background-size:300% 100%;animation:shimmer 1.4s linear infinite}
+.rd h3 .sk{height:16px}
+.fx-s .sk{height:22px}
+td.pts .sk{height:20px}
+.sk-row td.t,.sk-row .fx-a,.sk-row .fx-b{line-height:1}
+@keyframes shimmer{from{background-position:100% 0}to{background-position:0 0}}
+.load-fail{padding:28px 16px!important;text-align:center!important}
+.load-fail p{margin:0 0 12px;color:var(--mute)}
+#busybar{position:fixed;inset-inline:0;top:0;height:3px;z-index:70;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .2s}
+body.busy #busybar{opacity:1}
+#busybar::before{content:"";position:absolute;inset-block:0;width:35%;background:var(--queen);animation:busy 1.1s ease-in-out infinite}
+@keyframes busy{from{left:-35%}to{left:100%}}
+button.loading{position:relative;color:transparent!important}
+button.loading::after{content:"";position:absolute;inset:0;margin:auto;width:18px;height:18px;border-radius:50%;border:2.5px solid currentColor;border-color:var(--spin,#fff) var(--spin,#fff) transparent transparent;animation:spin .7s linear infinite}
+.clr.loading,.danger.loading{--spin:var(--ink)}
+@keyframes spin{to{transform:rotate(1turn)}}
+button:disabled{cursor:progress;opacity:.75}
+button.loading:disabled{opacity:1}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}#busybar::before{animation:none;left:0;width:100%}button.loading::after{animation-duration:1.6s!important;animation-name:spin!important}}
+
+/* ---------- toasts ---------- */
+#toasts{position:fixed;inset-inline:0;bottom:20px;z-index:50;display:grid;justify-items:center;gap:8px;padding:0 16px;pointer-events:none}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:12px;max-width:min(100%,460px);padding:12px 8px 12px 16px;border-radius:10px;background:var(--ink);color:var(--paper);font-size:15px;box-shadow:0 8px 24px #0003;border-inline-start:5px solid var(--mute);animation:toastIn .22s ease-out}
+.toast.ok{border-inline-start-color:#3DBE8B}
+.toast.err{border-inline-start-color:var(--queen)}
+.toast p{margin:0;flex:1}
+.toast button{min-height:32px;min-width:32px;padding:0;background:transparent;color:inherit;opacity:.7;font-size:15px}
+.toast button:hover{opacity:1}
+.toast.out{animation:toastOut .18s ease-in forwards}
+@keyframes toastIn{from{opacity:0;transform:translateY(12px)}}
+@keyframes toastOut{to{opacity:0;transform:translateY(8px)}}
 </style>
 </head>
 <body>
@@ -151,7 +214,10 @@ tr.q td.rk{box-shadow:inset 4px 0 0 var(--queen);color:var(--queen)}
     <h2>Organizer login</h2>
     <p class="sub">Score ar team bodlate login koro.</p>
     <input id="lu" placeholder="Username" autocomplete="username" aria-label="Username" required>
-    <input id="lp" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password" required>
+    <div class="pw">
+      <input id="lp" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password" required>
+      <button type="button" id="pwToggle" aria-pressed="false" aria-controls="lp" aria-label="Password dekhao">Dekhao</button>
+    </div>
     <p id="loginErr" role="alert"></p>
     <div class="acts"><button type="button" class="clr" id="loginCancel">Cancel</button><button type="submit" class="save">Login</button></div>
   </form>
@@ -204,7 +270,7 @@ tr.q td.rk{box-shadow:inset 4px 0 0 var(--queen);color:var(--queen)}
           <tbody id="tbody"></tbody>
         </table>
       </div>
-      <p class="note">Jitle 2, draw 1, harle 0 point. Point shoman hole Diff dekhe rank. Lal dag deya 2 team final e jabe. Je team age 29 e pouchay, game tokhon shesh; tar age porjonto game "Cholche" thake ar table e jog hoy na.</p>
+      <p class="note">Jitle 2, draw 1, harle 0 point. Point shoman hole Diff dekhe rank. Lal dag deya 2 team final e jabe. Protiti board e winner pay opponent er baki coin er shoman point, ar red cover korle aro 5. Je team age 29 e pouchay, game tokhon shesh; tar age porjonto game "Cholche" thake ar table e jog hoy na.</p>
     </section>
 
     <section>
@@ -230,6 +296,9 @@ tr.q td.rk{box-shadow:inset 4px 0 0 var(--queen);color:var(--queen)}
 
 </main>
 
+<div id="toasts" aria-live="polite"></div>
+<div id="busybar" aria-hidden="true"></div>
+
 <script>
 {
 const FILE='scores.json';
@@ -241,12 +310,42 @@ const OLD_FIX=[[0,1],[2,3],[0,2],[1,3],[0,3],[1,2]];
 const EMPTY={teams:[{id:'t1',name:'Team A'},{id:'t2',name:'Team B'},{id:'t3',name:'Team C'},{id:'t4',name:'Team D'}],matches:{},next:5,updated:0};
 let data=structuredClone(EMPTY);
 let edit=false;
+let phase='loading'; // loading → ready, or failed if the first load did not work
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const st=t=>{$('status').textContent=t};
+/* toast(message, kind): kind is "ok" (saved), "err" (problem) or "info". Disappears on its own. */
+function toast(msg,kind='info'){
+  const box=$('toasts');
+  while(box.children.length>=3)box.firstElementChild.remove();
+  const t=document.createElement('div');
+  t.className='toast '+kind;
+  if(kind==='err')t.setAttribute('role','alert');
+  t.innerHTML='<p></p><button type="button" aria-label="Bondho koro">✕</button>';
+  t.querySelector('p').textContent=(kind==='ok'?'✓ ':'')+msg;
+  const close=()=>{if(t.classList.contains('out'))return;t.classList.add('out');setTimeout(()=>t.remove(),200)};
+  t.querySelector('button').onclick=close;
+  setTimeout(close,kind==='err'?6000:3500);
+  box.appendChild(t);
+}
+const liveMsg=()=>hasApi()?'Live score, protita 30 second por nijei update hoy.':'API_URL bosano hoy ni, tai scores.json theke dekhacchi (read-only).';
+const DONE={addBoard:'Board add hoyeche',undoBoard:'Shesh board undo hoyeche',clearMatch:'Match muche fela hoyeche',setTeams:'Teams save hoyeche'};
 const num=v=>v!==''&&v!=null&&Number.isFinite(+v)?+v:null;
 /* A game is over once either team reaches TARGET board points; before that it is in progress. */
 const TARGET=29;
+/* Board scoring: winner gets 1 point per coin the opponent still has on the board,
+   plus QUEEN if the winner covered the red (queen) (nothing if the opponent covered it). */
+const QUEEN=5,COINS=9;
+const boardPts=x=>(+x.c||0)+(x.q==='w'?QUEEN:0);
+function historyList(r,names){
+  let sa=0,sb=0;
+  return `<ol class="bh">${r.boards.map((x,i)=>{
+    const p=boardPts(x);if(x.w==='a')sa+=p;else sb+=p;
+    const who=esc(names[x.w==='a'?r.a:r.b]??'');
+    const why=`${x.c} coin baki${x.q==='w'?`, red +${QUEEN}`:', red opponent er'}`;
+    return `<li><span class="bh-n">Board ${i+1}</span><span class="bh-w">${who} +${p}</span><span class="bh-s">${sa}–${sb}</span><span class="bh-d">${why}</span></li>`;
+  }).join('')}</ol>`;
+}
 const over=r=>!!r&&Math.max(num(r.sa)??0,num(r.sb)??0)>=TARGET;
 const key=(a,b)=>[a,b].sort().join('_');
 
@@ -286,21 +385,40 @@ async function send(req,creds){
     body:JSON.stringify({...req,username:creds.u,password:creds.p})});
   return r.json();
 }
+/* While a save is running: thin progress bar on top, spinner on the pressed button,
+   and other organizer buttons are locked so nothing is sent twice. */
+let busy=false;
+function setBusy(on,btn){
+  busy=on;
+  document.body.classList.toggle('busy',on);
+  document.querySelectorAll('#fixtures button,#tools button').forEach(b=>b.disabled=on);
+  if(btn&&btn.isConnected){btn.classList.toggle('loading',on);btn.disabled=on}
+}
 async function commit(req){
-  if(!hasApi()){st('index.html e API_URL bosano hoy ni.');return false}
-  if(!admin){st('Age organizer login koro.');return false}
+  if(!hasApi()){toast('index.html e API_URL bosano hoy ni.','err');return false}
+  if(!admin){toast('Age organizer login koro.','err');return false}
+  if(busy){toast('Ager save ta ekhono cholche, ektu opekkha koro.');return false}
+  const ae=document.activeElement,btn=ae&&ae.tagName==='BUTTON'?ae:null;
+  setBusy(true,btn);
   st('Save hocche…');
+  try{
+    return await commitNow(req);
+  }finally{setBusy(false,btn)}
+}
+async function commitNow(req){
   try{
     const j=await send(req,admin);
     if(!j.ok){
-      if(j.error==='wrong_password'){setAdmin(null);st('Login er meyad shesh. Abar login koro.')}
-      else st('Save hoyni: '+j.error);
+      if(j.error==='wrong_password'){setAdmin(null);toast('Login er meyad shesh. Abar login koro.','err')}
+      else toast('Save hoyni: '+j.error,'err');
+      st(liveMsg());
       return false;
     }
     data=norm(j.data);render();if(edit)drawTeams();
-    st('Save hoyeche ✓');
+    st(liveMsg());
+    toast(req.action==='reset'?(req.keepTeams?'Shob score reset hoyeche':'Notun kore shuru hoyeche'):(DONE[req.action]||'Save hoyeche'),'ok');
     return true;
-  }catch(e){st('Server e pouchate parlam na: '+e.message);return false}
+  }catch(e){st(liveMsg());toast('Server e pouchate parlam na. Internet check koro.','err');return false}
 }
 
 /* ---------- fixtures: round robin (circle method), everyone plays everyone once ---------- */
@@ -332,7 +450,20 @@ function table(list){
   return s.sort((a,b)=>b.p-a.p||(b.f-b.a)-(a.f-a.a)||b.f-a.f||a.i-b.i);
 }
 
+/* Placeholder shapes shown until the first scores arrive (or a retry message if loading failed). */
+function renderSkeleton(){
+  const bar=w=>`<span class="sk" style="width:${w}"></span>`;
+  const failed=phase==='failed';
+  $('live').hidden=true;$('champ').hidden=true;$('tools').hidden=!edit;
+  $('tbody').innerHTML=failed
+    ?`<tr><td colspan="10" class="load-fail"><p>Score load korte parlam na.</p><button type="button" class="save" data-retry>Abar cheshta koro</button></td></tr>`
+    :[62,48,70,55].map(w=>`<tr class="sk-row" aria-hidden="true"><td class="rk">${bar('14px')}</td><td class="t">${bar(w+'%')}</td>${('<td>'+bar('14px')+'</td>').repeat(4)}<td class="hide">${bar('20px')}</td><td class="hide">${bar('20px')}</td><td>${bar('22px')}</td><td class="pts">${bar('16px')}</td></tr>`).join('');
+  $('fixtures').innerHTML=failed?'':[1,2].map(r=>`<div class="rd" aria-hidden="true"><h3>${bar('72px')}</h3><div class="rd-list">${[0,1].map(()=>`<div class="fx sk-row"><span class="fx-no">${bar('12px')}</span><span class="fx-a">${bar('60%')}</span><span class="fx-s">${bar('44px')}</span><span class="fx-b">${bar('55%')}</span><span class="fx-st">${bar('36px')}</span></div>`).join('')}</div></div>`).join('');
+  $('sub').textContent=failed?'Score pawa jay ni':'Score load hocche…';
+}
+
 function render(){
+  if(phase!=='ready'){renderSkeleton();return}
   const res=data.matches,names=Object.fromEntries(data.teams.map(t=>[t.id,t.name]));
   const list=fixtures(),s=table(list),done=list.length>0&&list.every(m=>over(res[m.id]));
   const started=s.some(x=>x.m);
@@ -352,7 +483,9 @@ function render(){
   $('liveList').innerHTML=live.map(m=>{
     const r=res[m.id];
     const side=(t,k)=>{const v=num(r[k])??0;return `<div class="lv-r"><span class="lv-n">${esc(names[r[t]]??'')}</span><span class="lv-s">${v}</span><span class="bar"><i style="width:${Math.min(v/TARGET,1)*100}%"></i></span></div>`};
-    return `<article><p class="lv-h">${esc(m.lbl)}</p>${side('a','sa')}${side('b','sb')}<p class="lv-t">${TARGET} e pouchale game shesh</p></article>`;
+    const bs=Array.isArray(r.boards)?r.boards:[],last=bs[bs.length-1];
+    const lastTxt=last?`Board ${bs.length}: ${esc(names[last.w==='a'?r.a:r.b]??'')} +${boardPts(last)}${last.q==='w'?' (red soho)':''}. `:'';
+    return `<article><p class="lv-h">${esc(m.lbl)}</p>${side('a','sa')}${side('b','sb')}<p class="lv-t">${lastTxt}${TARGET} e pouchale game shesh.</p></article>`;
   }).join('');
 
   /* fixtures, grouped by round */
@@ -362,14 +495,31 @@ function render(){
     const an=tbd?'<em>League er 1st</em>':esc(names[m.a]);
     const bn=tbd?'<em>League er 2nd</em>':esc(names[m.b]);
     const state=fin?'done':r?'live':'todo';
-    let mid,acts='';
-    if(edit&&!tbd){
-      mid=`<span class="fx-s ed"><input type="number" min="0" inputmode="numeric" id="${m.id}-a" value="${sa??''}" aria-label="${an} score"><input type="number" min="0" inputmode="numeric" id="${m.id}-b" value="${sb??''}" aria-label="${bn} score"></span>`;
-      acts=`<div class="fx-act"><button class="save" data-save="${m.id}" data-a="${esc(m.a)}" data-b="${esc(m.b)}">Save</button>${r?`<button class="clr" data-clear="${m.id}">Muche felo</button>`:''}</div>`;
-    }else{
-      mid=`<span class="fx-s">${r?`${sa}<i>–</i>${sb}`:'vs'}</span>`;
+    const boards=r&&Array.isArray(r.boards)?r.boards:null;
+    const mid=`<span class="fx-s">${r?`${sa}<i>–</i>${sb}`:'vs'}</span>`;
+    let hist='',form='';
+    if(boards&&boards.length){
+      hist=`<details class="fx-h"${edit||state==='live'?' open':''}><summary>${boards.length} board er history</summary>${historyList(r,names)}</details>`;
     }
-    return `<div class="fx ${state}"><span class="fx-no">${m.final?'F':m.no}</span><span class="fx-a ${fin&&sa>sb?'win':''}">${an}</span>${mid}<span class="fx-b ${fin&&sb>sa?'win':''}">${bn}</span><span class="fx-st">${fin?'Shesh':r?'Cholche':'Baki'}</span>${acts}</div>`;
+    if(edit&&!tbd){
+      const undo=boards&&boards.length?`<button type="button" class="clr" data-undo="${m.id}">Shesh board undo</button>`:'';
+      const clear=r?`<button type="button" class="clr" data-clear="${m.id}">Match muche felo</button>`:'';
+      if(r&&!boards){
+        form=`<div class="fx-act"><span class="fx-msg">Ei match e purono total ache. Board diye likhte age muche felo.</span>${clear}</div>`;
+      }else if(fin){
+        form=`<div class="fx-act"><span class="fx-msg">Game shesh, ${TARGET} hoye geche.</span>${undo}${clear}</div>`;
+      }else{
+        const chip=(name,val,label)=>`<label class="chip"><input type="radio" name="${name}" value="${val}" required><span>${label}</span></label>`;
+        form=`<form class="bf" data-id="${m.id}" data-a="${esc(m.a)}" data-b="${esc(m.b)}" novalidate>
+          <p class="bf-t">Board ${(boards?boards.length:0)+1}</p>
+          <fieldset><legend>Board jitlo</legend><div class="chips">${chip('w','a',an)}${chip('w','b',bn)}</div></fieldset>
+          <label class="coin"><span>Opponent er baki coin</span><input type="number" name="c" min="0" max="9" step="1" inputmode="numeric" placeholder="0–9" required></label>
+          <fieldset><legend>Red cover korlo</legend><div class="chips">${chip('q','w',`Winner (+${QUEEN})`)}${chip('q','l','Opponent (0)')}</div></fieldset>
+          <div class="bf-act"><button type="submit" class="save">Board add koro</button>${undo}${clear}</div>
+        </form>`;
+      }
+    }
+    return `<div class="fx ${state}"><span class="fx-no">${m.final?'F':m.no}</span><span class="fx-a ${fin&&sa>sb?'win':''}">${an}</span>${mid}<span class="fx-b ${fin&&sb>sa?'win':''}">${bn}</span><span class="fx-st">${fin?'Shesh':r?'Cholche':'Baki'}</span>${hist}${form}</div>`;
   };
   const rounds=[];list.forEach(m=>(rounds[m.round-1]??=[]).push(m));
   $('fixtures').innerHTML=rounds.map((ms,i)=>`<div class="rd"><h3>Round ${i+1}</h3><div class="rd-list">${ms.map(row).join('')}</div></div>`).join('')
@@ -394,19 +544,19 @@ function drawTeams(){
 }
 $('teamInputs').addEventListener('click',e=>{
   const b=e.target.closest('.rm');if(!b)return;
-  if($('teamInputs').children.length<=2){st('Kompokkhe 2 ta team lagbe.');return}
+  if($('teamInputs').children.length<=2){toast('Kompokkhe 2 ta team lagbe.','err');return}
   b.parentElement.remove();
 });
 $('addTeam').addEventListener('click',()=>{
   const n=$('teamInputs').children.length;
-  if(n>=MAX_TEAMS){st(`Shorboccho ${MAX_TEAMS} ta team.`);return}
+  if(n>=MAX_TEAMS){toast(`Shorboccho ${MAX_TEAMS} ta team.`,'err');return}
   $('teamInputs').insertAdjacentHTML('beforeend',teamRow('',freeName([...$('teamInputs').querySelectorAll('input')].map(i=>i.value)),n));
   $('teamInputs').lastElementChild.querySelector('input').select();
 });
 $('saveTeams').addEventListener('click',()=>{
   const typed=[...$('teamInputs').querySelectorAll('input')].map(i=>i.value.trim().slice(0,30));
   const teams=[...$('teamInputs').children].map((r,i)=>({id:r.dataset.id,name:typed[i]||(typed[i]=freeName(typed))}));
-  if(teams.length<2){st('Kompokkhe 2 ta team lagbe.');return}
+  if(teams.length<2){toast('Kompokkhe 2 ta team lagbe.','err');return}
   const keep=new Set(teams.map(t=>t.id));
   const gone=data.teams.filter(t=>!keep.has(t.id));
   const lost=Object.values(data.matches).filter(m=>!keep.has(m.a)||!keep.has(m.b)).length;
@@ -420,15 +570,23 @@ $('resetAll').addEventListener('click',()=>{
   if(confirm('Shob team ar shob score muche notun kore shuru korbe? Eta ferot ana jabe na.'))commit({action:'reset',keepTeams:false});
 });
 
-/* ---------- score actions ---------- */
-async function save(id,a,b){
-  const sa=$(id+'-a').value,sb=$(id+'-b').value;
-  if(sa===''||sb===''){st('Dui team er score-i dite hobe.');return}
-  await commit({action:'setMatch',id,a,b,sa:+sa,sb:+sb});
-}
+/* ---------- board entry ---------- */
+$('fixtures').addEventListener('submit',e=>{
+  const f=e.target.closest('form.bf');if(!f)return;
+  e.preventDefault();
+  const fd=new FormData(f),w=fd.get('w'),q=fd.get('q'),c=String(fd.get('c')??'').trim(),n=Number(c);
+  const r=data.matches[f.dataset.id];
+  if(w!=='a'&&w!=='b'){toast('Kon team board jitlo seta bacho.','err');return}
+  if(c===''||!Number.isInteger(n)||n<0||n>COINS){toast(`Opponent er baki coin 0 theke ${COINS} er moddhe ekta purno shongkha hote hobe.`,'err');return}
+  if(q!=='w'&&q!=='l'){toast('Red ke cover korlo seta bacho.','err');return}
+  if(over(r)){toast('Ei game already shesh.','err');return}
+  commit({action:'addBoard',id:f.dataset.id,a:f.dataset.a,b:f.dataset.b,w,c:n,q});
+});
 $('fixtures').addEventListener('click',e=>{
-  const s=e.target.closest('[data-save]');if(s){save(s.dataset.save,s.dataset.a,s.dataset.b);return}
-  const c=e.target.closest('[data-clear]');if(c)commit({action:'clearMatch',id:c.dataset.clear});
+  const u=e.target.closest('[data-undo]');
+  if(u){if(confirm('Shesh board ta muche felbe?'))commit({action:'undoBoard',id:u.dataset.undo});return}
+  const c=e.target.closest('[data-clear]');
+  if(c&&confirm('Ei match er shob board ar score muche felbe?'))commit({action:'clearMatch',id:c.dataset.clear});
 });
 $('editBtn').addEventListener('click',()=>{
   edit=!edit;$('editBtn').setAttribute('aria-pressed',edit);
@@ -440,34 +598,55 @@ $('editBtn').addEventListener('click',()=>{
 /* ---------- organizer login ---------- */
 $('loginBtn').addEventListener('click',()=>{$('loginErr').textContent='';$('loginDlg').showModal();$('lu').focus()});
 $('loginCancel').addEventListener('click',()=>$('loginDlg').close());
+/* show/hide password; always hidden again when the dialog closes */
+function showPw(on){
+  $('lp').type=on?'text':'password';
+  $('pwToggle').setAttribute('aria-pressed',on);
+  $('pwToggle').textContent=on?'Lukao':'Dekhao';
+  $('pwToggle').setAttribute('aria-label',on?'Password lukao':'Password dekhao');
+}
+$('pwToggle').addEventListener('click',()=>{const p=$('lp'),at=p.selectionStart;showPw(p.type==='password');p.focus();try{p.setSelectionRange(at,at)}catch(e){}});
+$('loginDlg').addEventListener('close',()=>showPw(false));
 $('loginForm').addEventListener('submit',async e=>{
   e.preventDefault();
   if(!hasApi()){$('loginErr').textContent='index.html e API_URL bosano hoy ni.';return}
   const creds={u:$('lu').value.trim().toLowerCase(),p:$('lp').value};
-  const btn=e.submitter;if(btn)btn.disabled=true;
-  $('loginErr').textContent='Check hocche…';
+  const btn=e.submitter;if(btn){btn.disabled=true;btn.classList.add('loading')}
+  $('loginErr').textContent='';
   try{
     const j=await send({action:'check'},creds);
-    if(j.ok){setAdmin(creds);$('lp').value='';$('loginDlg').close();st('Organizer hishebe login hoyeche ✓ "Score update" chapo.')}
+    if(j.ok){setAdmin(creds);$('lp').value='';$('loginDlg').close();toast('Organizer hishebe login hoyeche. "Score update" chapo.','ok')}
     else $('loginErr').textContent=j.error==='wrong_password'?'Username ba password vul.':j.error;
   }catch(err){$('loginErr').textContent='Server e pouchate parlam na.'}
-  finally{if(btn)btn.disabled=false}
+  finally{if(btn){btn.disabled=false;btn.classList.remove('loading')}}
 });
-$('logout').addEventListener('click',()=>{setAdmin(null);st('Logout hoyeche.')});
+$('logout').addEventListener('click',()=>{setAdmin(null);toast('Logout hoyeche.')});
 setAdmin(admin&&admin.u&&admin.p?admin:null);
 
 /* ---------- load (everyone polls the backend; falls back to scores.json) ---------- */
+let loadOk=true;
 async function load(){
   try{
     const r=await fetch(hasApi()?API_URL:FILE+'?t='+Date.now(),{cache:'no-store'});
     if(!r.ok)throw r.status;
     const d=norm(await r.json());
-    if(d.updated>=data.updated){data=d;if(!edit)render()}
-    st(hasApi()?'Live score, protita 30 second por nijei update hoy.':'API_URL bosano hoy ni, tai scores.json theke dekhacchi (read-only).');
+    const first=phase!=='ready';
+    phase='ready';
+    if(first||d.updated>=data.updated){data=d;if(first||!edit){render();if(edit)drawTeams()}}
+    st(liveMsg());
+    if(!loadOk)toast('Abar connect hoyeche, score update hocche.','ok');
+    loadOk=true;
   }catch(e){
     st('Score load korte parlam na. Internet check kore page reload koro.');
+    if(loadOk)toast('Score load korte parlam na. Internet check koro.','err');
+    loadOk=false;
+    if(phase!=='ready'){phase='failed';render()}
   }
 }
+document.addEventListener('click',e=>{
+  if(!e.target.closest('[data-retry]'))return;
+  phase='loading';render();st('Abar cheshta korchi…');load();
+});
 render();
 load();
 setInterval(load,30000);

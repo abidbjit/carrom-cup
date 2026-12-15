@@ -12,7 +12,9 @@
  *     After changing this code: Deploy > Manage deployments > Edit > Version: New version > Deploy.
  *
  * Data is stored as JSON in cell A1 of the first sheet:
- *   { teams: [{id, name}], matches: { "<idA>_<idB>": {a, b, sa, sb}, final: {a, b, sa, sb} }, next, updated }
+ *   { teams: [{id, name}], matches: { "<idA>_<idB>": {a, b, boards, sa, sb}, final: {...} }, next, updated }
+ *   boards: [{ w: 'a'|'b' (board winner), c: 0-9 (opponent coins left), q: 'w'|'l' (red/queen covered by winner/loser) }]
+ *   sa/sb are always recomputed from boards on the server.
  * Every team plays every other team once (round robin), then 1st vs 2nd in the final.
  * Anyone can read the scores (GET). Only requests carrying ADMIN_USER + ADMIN_PASSWORD can change them (POST).
  */
@@ -70,11 +72,24 @@ function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
-function score_(v) {
-  const n = Number(v);
-  if (!Number.isInteger(n) || n < 0 || n > 999) throw new Error('Score must be a whole number 0-999');
-  return n;
+/* Game rules: first to TARGET wins the game. Each board, the winner scores
+   1 point per coin the opponent still has on the board (0-COINS),
+   plus QUEEN if the winner covered the red (queen) (nothing if the opponent covered it). */
+const TARGET = 29;
+const QUEEN = 5;
+const COINS = 9;
+const MAX_BOARDS = 60;
+
+function boardPts_(x) { return x.c + (x.q === 'w' ? QUEEN : 0); }
+
+function totals_(m) {
+  let sa = 0, sb = 0;
+  m.boards.forEach(function (x) { if (x.w === 'a') sa += boardPts_(x); else sb += boardPts_(x); });
+  m.sa = sa; m.sb = sb;
+  return m;
 }
+
+function isOver_(m) { return !!m && Math.max(Number(m.sa) || 0, Number(m.sb) || 0) >= TARGET; }
 
 function doGet() {
   return json_(read_());
@@ -103,11 +118,28 @@ function doPost(e) {
     if (req.action === 'check') {
       return json_({ ok: true, data: data });
 
-    } else if (req.action === 'setMatch') {
-      const a = String(req.a), b = String(req.b);
+    } else if (req.action === 'addBoard') {
+      const a = String(req.a), b = String(req.b), id = String(req.id);
       if (!has(a) || !has(b) || a === b) throw new Error('Unknown teams');
-      if (req.id !== 'final' && req.id !== key_(a, b)) throw new Error('Unknown match');
-      data.matches[req.id] = { a: a, b: b, sa: score_(req.sa), sb: score_(req.sb) };
+      if (id !== 'final' && id !== key_(a, b)) throw new Error('Unknown match');
+      let m = data.matches[id];
+      if (m && !Array.isArray(m.boards)) throw new Error('Ei match e purono total ache. Age match muche felo.');
+      if (m && (m.a !== a || m.b !== b)) throw new Error('Match er team mile na. Page reload koro.');
+      if (isOver_(m)) throw new Error('Ei game already shesh (' + TARGET + ').');
+      const w = req.w, q = req.q, c = Number(req.c);
+      if (w !== 'a' && w !== 'b') throw new Error('Kon team board jitlo seta dao.');
+      if (!Number.isInteger(c) || c < 0 || c > COINS) throw new Error('Opponent er baki coin 0-' + COINS + ' hote hobe.');
+      if (q !== 'w' && q !== 'l') throw new Error('Red ke cover korlo seta dao.');
+      if (!m) m = { a: a, b: b, boards: [] };
+      if (m.boards.length >= MAX_BOARDS) throw new Error('Board er shongkha onek beshi.');
+      m.boards.push({ w: w, c: c, q: q });
+      data.matches[id] = totals_(m);
+
+    } else if (req.action === 'undoBoard') {
+      const id = String(req.id), m = data.matches[id];
+      if (!m || !Array.isArray(m.boards) || !m.boards.length) throw new Error('Undo korar moto board nei.');
+      m.boards.pop();
+      if (m.boards.length) data.matches[id] = totals_(m); else delete data.matches[id];
 
     } else if (req.action === 'clearMatch') {
       delete data.matches[String(req.id)];
