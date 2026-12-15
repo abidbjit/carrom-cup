@@ -14,7 +14,8 @@
  * Data is stored as JSON in cell A1 of the first sheet:
  *   { teams: [{id, name}], matches: { "<idA>_<idB>": {a, b, boards, sa, sb}, final: {...} }, next, updated }
  *   boards: [{ w: 'a'|'b' (board winner), c: 0-9 (opponent coins left), q: 'w'|'l' (red/queen covered by winner/loser) }]
- *   sa/sb are always recomputed from boards on the server.
+ *   sa/sb are always recomputed from boards on the server. started: time the organizer pressed "Game start".
+ *   A match exists only once started; boards can only be added to a started, unfinished game.
  * Every team plays every other team once (round robin), then 1st vs 2nd in the final.
  * Anyone can read the scores (GET). Only requests carrying ADMIN_USER + ADMIN_PASSWORD can change them (POST).
  */
@@ -118,19 +119,26 @@ function doPost(e) {
     if (req.action === 'check') {
       return json_({ ok: true, data: data });
 
+    } else if (req.action === 'startGame') {
+      const a = String(req.a), b = String(req.b), id = String(req.id);
+      if (!has(a) || !has(b) || a === b) throw new Error('Unknown teams');
+      if (id !== 'final' && id !== key_(a, b)) throw new Error('Unknown match');
+      if (data.matches[id]) throw new Error('Ei game already shuru hoyeche.');
+      data.matches[id] = { a: a, b: b, boards: [], sa: 0, sb: 0, started: Date.now() };
+
     } else if (req.action === 'addBoard') {
       const a = String(req.a), b = String(req.b), id = String(req.id);
       if (!has(a) || !has(b) || a === b) throw new Error('Unknown teams');
       if (id !== 'final' && id !== key_(a, b)) throw new Error('Unknown match');
-      let m = data.matches[id];
-      if (m && !Array.isArray(m.boards)) throw new Error('Ei match e purono total ache. Age match muche felo.');
-      if (m && (m.a !== a || m.b !== b)) throw new Error('Match er team mile na. Page reload koro.');
+      const m = data.matches[id];
+      if (!m) throw new Error('Age game start koro.');
+      if (!Array.isArray(m.boards)) throw new Error('Ei match e purono total ache. Age match muche felo.');
+      if (m.a !== a || m.b !== b) throw new Error('Match er team mile na. Page reload koro.');
       if (isOver_(m)) throw new Error('Ei game already shesh (' + TARGET + ').');
       const w = req.w, q = req.q, c = Number(req.c);
       if (w !== 'a' && w !== 'b') throw new Error('Kon team board jitlo seta dao.');
       if (!Number.isInteger(c) || c < 0 || c > COINS) throw new Error('Opponent er baki coin 0-' + COINS + ' hote hobe.');
       if (q !== 'w' && q !== 'l') throw new Error('Red ke cover korlo seta dao.');
-      if (!m) m = { a: a, b: b, boards: [] };
       if (m.boards.length >= MAX_BOARDS) throw new Error('Board er shongkha onek beshi.');
       m.boards.push({ w: w, c: c, q: q });
       data.matches[id] = totals_(m);
@@ -139,7 +147,7 @@ function doPost(e) {
       const id = String(req.id), m = data.matches[id];
       if (!m || !Array.isArray(m.boards) || !m.boards.length) throw new Error('Undo korar moto board nei.');
       m.boards.pop();
-      if (m.boards.length) data.matches[id] = totals_(m); else delete data.matches[id];
+      data.matches[id] = totals_(m); // game stays started at 0-0 when the last board is undone
 
     } else if (req.action === 'clearMatch') {
       delete data.matches[String(req.id)];

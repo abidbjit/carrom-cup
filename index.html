@@ -98,9 +98,11 @@ tr.q td.rk{box-shadow:inset 4px 0 0 var(--queen);color:var(--queen)}
 .rd h3 span{font-stretch:100%;font-weight:400;font-size:13px;color:var(--mute)}
 .rd-list{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .rd-final .rd-list{border:2px solid var(--queen)}
-.fx{display:grid;grid-template-columns:2.25rem minmax(0,1fr) auto minmax(0,1fr) 4.75rem;align-items:center;column-gap:12px;padding:12px 14px}
+.fx{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:14px;row-gap:6px;padding:10px 14px 12px}
+.fx-top{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .fx+.fx{border-top:1px solid var(--line)}
-.fx-no{font-size:12px;color:var(--mute);font-weight:600}
+.fx-no{font-size:12px;color:var(--mute);font-weight:700}
+.rd-final .fx-no{color:var(--queen)}
 .fx-a{text-align:end}
 .fx-a,.fx-b{font-size:15px;overflow-wrap:anywhere}
 .fx em{color:var(--mute);font-style:normal}
@@ -108,12 +110,12 @@ tr.q td.rk{box-shadow:inset 4px 0 0 var(--queen);color:var(--queen)}
 .fx-s{font-stretch:62%;font-weight:800;font-size:26px;line-height:1;display:flex;align-items:center;gap:8px;justify-content:center;min-width:4.5rem}
 .fx-s i{font-style:normal;color:var(--mute);font-weight:500;font-size:18px}
 .fx.todo .fx-s{color:var(--mute);font-size:15px;font-stretch:100%;font-weight:500}
-.fx-st{font-size:12px;font-weight:600;text-align:end;color:var(--mute)}
+.fx-st{font-size:12px;font-weight:600;color:var(--mute)}
 .fx.live{background:color-mix(in srgb,var(--queen) 7%,var(--surface))}
 .fx.live .fx-st{color:var(--queen)}
 .fx.live .fx-st::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--queen);margin-inline-end:6px;vertical-align:1px;animation:blink 1.4s infinite}
 .fx.done .fx-st{color:var(--ink)}
-.fx-act{grid-column:2/-1;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:10px}
+.fx-act{grid-column:1/-1;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:10px}
 .fx-act button,.bf-act button{min-height:40px;padding:0 14px;font-size:14px}
 .fx-msg{font-size:13px;color:var(--mute)}
 
@@ -142,10 +144,7 @@ tr.q td.rk{box-shadow:inset 4px 0 0 var(--queen);color:var(--queen)}
 .coin input{width:84px;height:40px;text-align:center;font-size:17px;font-weight:700;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
 .bf-act{width:100%;display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:560px){
-  .fx{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);row-gap:4px;padding:12px}
-  .fx-no{display:none}
-  .fx-st{grid-column:1/-1;grid-row:1;text-align:center}
-  .fx-act{grid-column:1/-1}
+  .fx{column-gap:10px;padding:10px 12px 12px}
 }
 
 /* ---------- organizer tools ---------- */
@@ -329,7 +328,8 @@ function toast(msg,kind='info'){
   box.appendChild(t);
 }
 const liveMsg=()=>hasApi()?'Live score, protita 30 second por nijei update hoy.':'API_URL bosano hoy ni, tai scores.json theke dekhacchi (read-only).';
-const DONE={addBoard:'Board add hoyeche',undoBoard:'Shesh board undo hoyeche',clearMatch:'Match muche fela hoyeche',setTeams:'Teams save hoyeche'};
+const matchName=id=>id==='final'?'Final':(m=>m?'Match '+m.no:'')(fixtures().find(m=>m.id===id));
+const DONE={startGame:'Game shuru hoyeche',addBoard:'Board add hoyeche',undoBoard:'Shesh board undo hoyeche',clearMatch:'Match muche fela hoyeche',setTeams:'Teams save hoyeche'};
 const num=v=>v!==''&&v!=null&&Number.isFinite(+v)?+v:null;
 /* A game is over once either team reaches TARGET board points; before that it is in progress. */
 const TARGET=29;
@@ -410,13 +410,15 @@ async function commitNow(req){
     const j=await send(req,admin);
     if(!j.ok){
       if(j.error==='wrong_password'){setAdmin(null);toast('Login er meyad shesh. Abar login koro.','err')}
+      else if(/unknown action/i.test(j.error))toast('Google server e purono script cholche. Apps Script e Deploy → Manage deployments → Edit → New version → Deploy koro.','err');
       else toast('Save hoyni: '+j.error,'err');
       st(liveMsg());
       return false;
     }
     data=norm(j.data);render();if(edit)drawTeams();
     st(liveMsg());
-    toast(req.action==='reset'?(req.keepTeams?'Shob score reset hoyeche':'Notun kore shuru hoyeche'):(DONE[req.action]||'Save hoyeche'),'ok');
+    const where=req.id&&matchName(req.id);
+    toast(req.action==='reset'?(req.keepTeams?'Shob score reset hoyeche':'Notun kore shuru hoyeche'):(where?where+': ':'')+(DONE[req.action]||'Save hoyeche'),'ok');
     return true;
   }catch(e){st(liveMsg());toast('Server e pouchate parlam na. Internet check koro.','err');return false}
 }
@@ -458,7 +460,7 @@ function renderSkeleton(){
   $('tbody').innerHTML=failed
     ?`<tr><td colspan="10" class="load-fail"><p>Score load korte parlam na.</p><button type="button" class="save" data-retry>Abar cheshta koro</button></td></tr>`
     :[62,48,70,55].map(w=>`<tr class="sk-row" aria-hidden="true"><td class="rk">${bar('14px')}</td><td class="t">${bar(w+'%')}</td>${('<td>'+bar('14px')+'</td>').repeat(4)}<td class="hide">${bar('20px')}</td><td class="hide">${bar('20px')}</td><td>${bar('22px')}</td><td class="pts">${bar('16px')}</td></tr>`).join('');
-  $('fixtures').innerHTML=failed?'':[1,2].map(r=>`<div class="rd" aria-hidden="true"><h3>${bar('72px')}</h3><div class="rd-list">${[0,1].map(()=>`<div class="fx sk-row"><span class="fx-no">${bar('12px')}</span><span class="fx-a">${bar('60%')}</span><span class="fx-s">${bar('44px')}</span><span class="fx-b">${bar('55%')}</span><span class="fx-st">${bar('36px')}</span></div>`).join('')}</div></div>`).join('');
+  $('fixtures').innerHTML=failed?'':[1,2].map(r=>`<div class="rd" aria-hidden="true"><h3>${bar('72px')}</h3><div class="rd-list">${[0,1].map(()=>`<div class="fx sk-row"><div class="fx-top"><span class="fx-no">${bar('56px')}</span><span class="fx-st">${bar('36px')}</span></div><span class="fx-a">${bar('60%')}</span><span class="fx-s">${bar('44px')}</span><span class="fx-b">${bar('55%')}</span></div>`).join('')}</div></div>`).join('');
   $('sub').textContent=failed?'Score pawa jay ni':'Score load hocche…';
 }
 
@@ -484,8 +486,9 @@ function render(){
     const r=res[m.id];
     const side=(t,k)=>{const v=num(r[k])??0;return `<div class="lv-r"><span class="lv-n">${esc(names[r[t]]??'')}</span><span class="lv-s">${v}</span><span class="bar"><i style="width:${Math.min(v/TARGET,1)*100}%"></i></span></div>`};
     const bs=Array.isArray(r.boards)?r.boards:[],last=bs[bs.length-1];
-    const lastTxt=last?`Board ${bs.length}: ${esc(names[last.w==='a'?r.a:r.b]??'')} +${boardPts(last)}${last.q==='w'?' (red soho)':''}. `:'';
-    return `<article><p class="lv-h">${esc(m.lbl)}</p>${side('a','sa')}${side('b','sb')}<p class="lv-t">${lastTxt}${TARGET} e pouchale game shesh.</p></article>`;
+    const lastTxt=last?`Board ${bs.length}: ${esc(names[last.w==='a'?r.a:r.b]??'')} +${boardPts(last)}${last.q==='w'?' (red soho)':''}. `:'Game shuru hoyeche, prothom board cholche. ';
+    const since=r.started?`, shuru ${new Date(r.started).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`:'';
+    return `<article><p class="lv-h">${esc(m.lbl)}${since}</p>${side('a','sa')}${side('b','sb')}<p class="lv-t">${lastTxt}${TARGET} e pouchale game shesh.</p></article>`;
   }).join('');
 
   /* fixtures, grouped by round */
@@ -503,8 +506,10 @@ function render(){
     }
     if(edit&&!tbd){
       const undo=boards&&boards.length?`<button type="button" class="clr" data-undo="${m.id}">Shesh board undo</button>`:'';
-      const clear=r?`<button type="button" class="clr" data-clear="${m.id}">Match muche felo</button>`:'';
-      if(r&&!boards){
+      const clear=r?`<button type="button" class="clr" data-clear="${m.id}">${boards&&!boards.length?'Start cancel koro':'Match muche felo'}</button>`:'';
+      if(!r){
+        form=`<div class="fx-act"><button type="button" class="save start" data-start="${m.id}" data-a="${esc(m.a)}" data-b="${esc(m.b)}">Game start koro</button></div>`;
+      }else if(!boards){
         form=`<div class="fx-act"><span class="fx-msg">Ei match e purono total ache. Board diye likhte age muche felo.</span>${clear}</div>`;
       }else if(fin){
         form=`<div class="fx-act"><span class="fx-msg">Game shesh, ${TARGET} hoye geche.</span>${undo}${clear}</div>`;
@@ -519,7 +524,7 @@ function render(){
         </form>`;
       }
     }
-    return `<div class="fx ${state}"><span class="fx-no">${m.final?'F':m.no}</span><span class="fx-a ${fin&&sa>sb?'win':''}">${an}</span>${mid}<span class="fx-b ${fin&&sb>sa?'win':''}">${bn}</span><span class="fx-st">${fin?'Shesh':r?'Cholche':'Baki'}</span>${hist}${form}</div>`;
+    return `<div class="fx ${state}"><div class="fx-top"><span class="fx-no">${m.final?'Final':'Match '+m.no}</span><span class="fx-st">${fin?'Shesh':r?'Cholche':'Baki'}</span></div><span class="fx-a ${fin&&sa>sb?'win':''}">${an}</span>${mid}<span class="fx-b ${fin&&sb>sa?'win':''}">${bn}</span>${hist}${form}</div>`;
   };
   const rounds=[];list.forEach(m=>(rounds[m.round-1]??=[]).push(m));
   $('fixtures').innerHTML=rounds.map((ms,i)=>`<div class="rd"><h3>Round ${i+1}</h3><div class="rd-list">${ms.map(row).join('')}</div></div>`).join('')
@@ -583,10 +588,12 @@ $('fixtures').addEventListener('submit',e=>{
   commit({action:'addBoard',id:f.dataset.id,a:f.dataset.a,b:f.dataset.b,w,c:n,q});
 });
 $('fixtures').addEventListener('click',e=>{
+  const g=e.target.closest('[data-start]');
+  if(g){commit({action:'startGame',id:g.dataset.start,a:g.dataset.a,b:g.dataset.b});return}
   const u=e.target.closest('[data-undo]');
   if(u){if(confirm('Shesh board ta muche felbe?'))commit({action:'undoBoard',id:u.dataset.undo});return}
   const c=e.target.closest('[data-clear]');
-  if(c&&confirm('Ei match er shob board ar score muche felbe?'))commit({action:'clearMatch',id:c.dataset.clear});
+  if(c&&confirm(c.textContent.includes('cancel')?'Game start cancel korbe? Match abar Baki hoye jabe.':'Ei match er shob board ar score muche felbe? Match abar Baki hoye jabe.'))commit({action:'clearMatch',id:c.dataset.clear});
 });
 $('editBtn').addEventListener('click',()=>{
   edit=!edit;$('editBtn').setAttribute('aria-pressed',edit);
